@@ -5,9 +5,9 @@ Docker Compose stacks for Health-RI services, deployed on Portainer from this re
 ## Layout
 
 ```
-compose.yml    # the stack Portainer deploys (currently a hello-world nginx frontend)
-frontend/      # the hello-world page and its Dockerfile
-.env.example   # variable names with safe defaults; real values live in Portainer
+docker-compose.yml    # the stack Portainer deploys (currently a hello-world nginx frontend)
+frontend/             # the hello-world page and its Dockerfile
+.env.example          # variable names with safe defaults; real values live in Portainer
 ```
 
 ## Deploying
@@ -15,7 +15,7 @@ frontend/      # the hello-world page and its Dockerfile
 In Portainer, create a stack from the Git source for this repository:
 
 - Repository reference: `refs/heads/main`
-- Compose path: `compose.yml`
+- Compose path: `docker-compose.yml`
 - Enable polling or a webhook so a push to `main` redeploys
 
 Then open `http://<portainer-host>:8080`. You should see the "Hello from Portainer" page; `/healthz` returns `ok`. Portainer builds the image from `frontend/` on the host.
