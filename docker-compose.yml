@@ -3,10 +3,11 @@ name: hello
 services:
   hello:
     build: ./frontend
+    image: localhost/hello:main
     container_name: hello
     restart: unless-stopped
     ports:
       - "${HELLO_PORT:-8080}:80"
     labels:
       owner: health-ri
-      managed-by: portainer-gitops
+      managed-by: quadlet

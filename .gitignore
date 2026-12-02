@@ -16,3 +16,6 @@ Thumbs.db
 # Local compose overrides
 compose.override.yml
 docker-compose.override.yml
+
+# Tools downloaded by scripts
+.tools/
