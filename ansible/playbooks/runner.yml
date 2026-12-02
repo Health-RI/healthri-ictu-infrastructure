@@ -1,0 +1,12 @@
+---
+# Set up the Forgejo runner that deploys the stack (one-time, and to update it).
+#
+#   ansible-playbook playbooks/runner.yml --ask-vault-pass
+#
+# Needs root on the host (become). See roles/forgejo_runner/README.md.
+- name: Set up the Forgejo runner on the deploy hosts
+  hosts: "{{ quadlet_stack_hosts | default('quadlet_hosts') }}"
+  gather_facts: true
+  become: true
+  roles:
+    - role: forgejo_runner

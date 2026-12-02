@@ -1,0 +1,50 @@
+---
+# Tests the forgejo_runner role with real systemd, using a stand-in
+# forgejo-runner binary (files/fake-forgejo-runner) instead of a Forgejo server:
+# it checks that the service passes the token as a systemd credential and the
+# expected configuration, then idles like a runner daemon.
+dependency:
+  name: galaxy
+  options:
+    requirements-file: ${MOLECULE_SCENARIO_DIRECTORY}/../default/requirements.yml
+driver:
+  name: docker
+platforms:
+  - name: runner-host
+    image: quadlet-test:ubuntu-26.04
+    dockerfile: ../default/Dockerfile
+    pre_build_image: false
+    command: /sbin/init
+    privileged: true
+    cgroupns_mode: host
+    tmpfs:
+      - /run
+      - /tmp
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+    groups:
+      - quadlet_hosts
+provisioner:
+  name: ansible
+  env:
+    ANSIBLE_ROLES_PATH: ${MOLECULE_PROJECT_DIRECTORY}/roles
+  inventory:
+    host_vars:
+      runner-host:
+        forgejo_runner_instance_url: https://forgejo.example.invalid
+        forgejo_runner_uuid: 33834eef-e758-48c4-a676-1745426747aa
+        forgejo_runner_token: not-a-real-token-0123456789abcdef
+        forgejo_runner_binary: ${MOLECULE_SCENARIO_DIRECTORY}/files/fake-forgejo-runner
+verifier:
+  name: ansible
+scenario:
+  test_sequence:
+    - dependency
+    - destroy
+    - syntax
+    - create
+    - prepare
+    - converge
+    - idempotence
+    - verify
+    - destroy

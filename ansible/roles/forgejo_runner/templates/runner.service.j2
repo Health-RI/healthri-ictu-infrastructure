@@ -1,0 +1,23 @@
+# Managed by Ansible (forgejo_runner role).
+[Unit]
+Description=Forgejo runner that deploys the Quadlet stack (user {{ forgejo_runner_user }})
+Documentation=https://forgejo.org/docs/latest/admin/actions/
+Wants=network-online.target user@{{ __forgejo_runner_uid }}.service
+After=network-online.target user@{{ __forgejo_runner_uid }}.service
+
+[Service]
+User={{ forgejo_runner_user }}
+WorkingDirectory={{ __forgejo_runner_home }}/runner
+ExecStart=/usr/local/bin/forgejo-runner daemon -c {{ __forgejo_runner_home }}/runner/config.yml
+ExecReload=/bin/kill -s HUP $MAINPID
+LoadCredential=runner-token:/etc/{{ forgejo_runner_service }}/runner-token
+# Jobs run on this host and use `systemctl --user` for {{ forgejo_runner_user }}.
+Environment=XDG_RUNTIME_DIR=/run/user/{{ __forgejo_runner_uid }}
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/{{ __forgejo_runner_uid }}/bus
+Restart=on-failure
+RestartSec=10
+# Let running jobs finish (runner.shutdown_timeout) instead of being killed.
+TimeoutStopSec=infinity
+
+[Install]
+WantedBy=multi-user.target

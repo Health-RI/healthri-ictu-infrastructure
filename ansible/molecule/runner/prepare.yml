@@ -1,0 +1,10 @@
+---
+- name: Prepare the test host
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Wait for systemd to finish booting
+      ansible.builtin.command: systemctl is-system-running --wait # noqa: command-instead-of-module
+      register: __prepare_boot
+      changed_when: false
+      failed_when: __prepare_boot.stdout not in ['running', 'degraded']

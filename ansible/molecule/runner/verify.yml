@@ -1,0 +1,47 @@
+---
+- name: Verify the runner setup
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: The runner service is running
+      ansible.builtin.systemd_service:
+        name: forgejo-runner-quadlet.service
+      register: __verify_service
+      failed_when: __verify_service.status.ActiveState != 'active' or __verify_service.status.UnitFileState != 'enabled'
+
+    - name: The runner runs as the stack user
+      ansible.builtin.assert:
+        that: __verify_service.status.User == 'stack'
+        quiet: true
+
+    - name: The stack user lingers
+      ansible.builtin.stat:
+        path: /var/lib/systemd/linger/stack
+      register: __verify_linger
+      failed_when: not __verify_linger.stat.exists
+
+    - name: Read the runner configuration
+      ansible.builtin.slurp:
+        src: /home/stack/runner/config.yml
+      register: __verify_config
+
+    - name: The token is not in the configuration file
+      ansible.builtin.assert:
+        that: "'not-a-real-token' not in (__verify_config.content | b64decode)"
+        quiet: true
+
+    - name: The token file is readable by root only
+      ansible.builtin.stat:
+        path: /etc/forgejo-runner-quadlet/runner-token
+      register: __verify_token
+      failed_when: __verify_token.stat.mode != '0600' or __verify_token.stat.pw_name != 'root'
+
+    - name: The stack checkout directory belongs to the stack user
+      ansible.builtin.stat:
+        path: /opt/stack
+      register: __verify_stack_dir
+      failed_when: __verify_stack_dir.stat.pw_name != 'stack'
+
+    - name: The Deploy workflow can run ansible-playbook
+      ansible.builtin.command: ansible-playbook --version
+      changed_when: false

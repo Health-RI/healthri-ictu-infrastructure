@@ -9,3 +9,8 @@ quadlet_hosts:
       quadlet_stack_src: /opt/stack
       # Let the role clone/update the checkout (optional):
       # quadlet_stack_git_repo: https://forgejo.example.internal/health-ri/healthri-ictu-infrastructure.git
+      # Forgejo runner (playbooks/runner.yml); see roles/forgejo_runner/README.md.
+      forgejo_runner_instance_url: https://forgejo.example.internal
+      forgejo_runner_uuid: 00000000-0000-0000-0000-000000000000
+      forgejo_runner_token: "{{ vault_forgejo_runner_token }}"
+      forgejo_runner_binary: /path/on/control/node/forgejo-runner

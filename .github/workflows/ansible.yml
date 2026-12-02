@@ -42,4 +42,4 @@ jobs:
           ANSIBLE_FORCE_COLOR: "1"
         run: |
           export PATH="$GITHUB_WORKSPACE/.venv/bin:$PATH"
-          molecule test
+          molecule test --all

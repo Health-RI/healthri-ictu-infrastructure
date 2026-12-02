@@ -1,0 +1,18 @@
+---
+galaxy_info:
+  role_name: forgejo_runner
+  namespace: healthri
+  author: Health-RI
+  description: Forgejo runner (host executor) that deploys the Quadlet stack as an unprivileged user.
+  license: proprietary
+  min_ansible_version: "2.16"
+  platforms:
+    - name: Ubuntu
+      versions: [all]
+    - name: Debian
+      versions: [all]
+    - name: EL
+      versions: [all]
+    - name: Fedora
+      versions: [all]
+dependencies: []
