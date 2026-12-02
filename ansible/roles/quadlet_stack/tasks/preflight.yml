@@ -1,0 +1,83 @@
+---
+- name: Read the Podman version
+  ansible.builtin.command: podman version --format json
+  register: __quadlet_stack_podman
+  changed_when: false
+  failed_when: false
+
+- name: Require a recent enough Podman | {{ quadlet_stack_min_podman }}
+  ansible.builtin.assert:
+    that:
+      - __quadlet_stack_podman.rc == 0
+      - (__quadlet_stack_podman.stdout | from_json).Client.Version is version(quadlet_stack_min_podman, '>=')
+    fail_msg: >-
+      {{ (__quadlet_stack_podman.rc != 0)
+         | ternary('Podman is not installed or does not run (' ~ (__quadlet_stack_podman.stderr | default('') | trim) ~ ').',
+                   'Podman ' ~ ((__quadlet_stack_podman.stdout | from_json).Client.Version | default('?')) ~ ' is too old.') }}
+      The units need Podman {{ quadlet_stack_min_podman }} or newer (.build units). Install or upgrade Podman on {{ inventory_hostname }}.
+    quiet: true
+
+- name: Find the Quadlet generator
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - /usr/libexec/podman/quadlet
+    - /usr/lib/podman/quadlet
+  register: __quadlet_stack_generator_paths
+
+- name: Require the Quadlet generator
+  ansible.builtin.assert:
+    that: __quadlet_stack_generator_paths.results | selectattr('stat.exists') | list | length > 0
+    fail_msg: >-
+      The Quadlet generator was not found in /usr/libexec/podman or /usr/lib/podman.
+      It ships with Podman; check the Podman package on {{ inventory_hostname }}.
+    quiet: true
+
+- name: Remember the Quadlet generator path
+  ansible.builtin.set_fact:
+    __quadlet_stack_generator: "{{ (__quadlet_stack_generator_paths.results | selectattr('stat.exists') | first).item }}"
+
+- name: Check lingering for rootless deployments
+  when: __quadlet_stack_rootless
+  block:
+    - name: Read the lingering setting
+      ansible.builtin.command: loginctl show-user {{ ansible_facts.user_id }} --property Linger --value
+      register: __quadlet_stack_linger
+      changed_when: false
+      failed_when: false
+
+    - name: Check for the systemd user manager
+      ansible.builtin.stat:
+        path: /run/user/{{ ansible_facts.user_uid }}/bus
+      register: __quadlet_stack_user_bus
+
+    - name: Require lingering and a running user manager
+      ansible.builtin.assert:
+        that:
+          - __quadlet_stack_linger.stdout | trim == 'yes'
+          - __quadlet_stack_user_bus.stat.exists
+        fail_msg: >-
+          Lingering is not enabled for {{ ansible_facts.user_id }} (or its systemd user manager is not running).
+          Without it, rootless containers stop at logout and do not start at boot.
+          Fix, as root on {{ inventory_hostname }}: loginctl enable-linger {{ ansible_facts.user_id }}
+        quiet: true
+
+- name: Check the repository checkout
+  ansible.builtin.stat:
+    path: "{{ quadlet_stack_src }}/quadlet"
+  register: __quadlet_stack_src_stat
+
+- name: Require the repository checkout
+  ansible.builtin.assert:
+    that: __quadlet_stack_src_stat.stat.isdir | default(false) or quadlet_stack_git_repo | length > 0
+    fail_msg: >-
+      {{ quadlet_stack_src }}/quadlet does not exist on {{ inventory_hostname }}.
+      Check out the repository at {{ quadlet_stack_src }} (or set quadlet_stack_src),
+      or set quadlet_stack_git_repo to let this role clone it.
+    quiet: true
+
+- name: Create the state directory
+  ansible.builtin.file:
+    path: "{{ __quadlet_stack_state_dir }}"
+    state: directory
+    mode: "0755"

@@ -1,0 +1,73 @@
+---
+# Make directory __quadlet_stack_tree_dest contain exactly __quadlet_stack_desired.
+# Sets __quadlet_stack_tree_changed and __quadlet_stack_tree_stale (removed files).
+
+- name: Create directories in {{ __quadlet_stack_tree_dest }}
+  ansible.builtin.file:
+    path: "{{ __quadlet_stack_tree_dest }}/{{ item }}"
+    state: directory
+    mode: "0755"
+  loop: "{{ [''] + (__quadlet_stack_desired.keys() | map('dirname') | reject('equalto', '') | unique | sort) }}"
+
+- name: Write files to {{ __quadlet_stack_tree_dest }}
+  ansible.builtin.copy:
+    dest: "{{ __quadlet_stack_tree_dest }}/{{ item.key }}"
+    content: "{{ item.value }}"
+    mode: "0644"
+  loop: "{{ __quadlet_stack_desired | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  register: __quadlet_stack_tree_written
+
+- name: Find files in {{ __quadlet_stack_tree_dest }}
+  ansible.builtin.find:
+    paths: "{{ __quadlet_stack_tree_dest }}"
+    recurse: true
+    file_type: file
+    hidden: true
+  register: __quadlet_stack_tree_existing
+
+- name: Note files that are no longer wanted
+  ansible.builtin.set_fact:
+    __quadlet_stack_tree_stale: >-
+      {{ __quadlet_stack_tree_existing.files | map(attribute='path')
+         | map('relpath', __quadlet_stack_tree_dest)
+         | reject('in', __quadlet_stack_desired.keys()) | sort }}
+
+- name: Stop services of removed units
+  ansible.builtin.systemd_service:
+    name: "{{ item | regex_replace('^(.*)\\.(build|network|volume|pod|image)$', '\\1-\\2') | regex_replace('\\.(container|kube)$', '') }}.service"
+    state: stopped
+    scope: "{{ __quadlet_stack_scope }}"
+  loop: "{{ __quadlet_stack_tree_stale | select('match', '^[^/]+\\.(container|kube|build|network|volume|pod|image)$') | list }}"
+  when: __quadlet_stack_stop_removed | default(false)
+  failed_when: false
+
+- name: Remove files that are no longer wanted
+  ansible.builtin.file:
+    path: "{{ __quadlet_stack_tree_dest }}/{{ item }}"
+    state: absent
+  loop: "{{ __quadlet_stack_tree_stale }}"
+
+- name: Find directories in {{ __quadlet_stack_tree_dest }}
+  ansible.builtin.find:
+    paths: "{{ __quadlet_stack_tree_dest }}"
+    recurse: true
+    file_type: directory
+  register: __quadlet_stack_tree_dirs
+
+- name: Remove directories that are no longer wanted
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop: >-
+    {{ __quadlet_stack_tree_dirs.files | map(attribute='path')
+       | reject('in', __quadlet_stack_desired.keys() | map('dirname') | reject('equalto', '')
+                      | map('regex_replace', '^', __quadlet_stack_tree_dest ~ '/') | list)
+       | list }}
+
+- name: Summarise changes in {{ __quadlet_stack_tree_dest }}
+  ansible.builtin.set_fact:
+    __quadlet_stack_tree_changed: >-
+      {{ (__quadlet_stack_tree_written.results | selectattr('changed') | list | length > 0)
+         or (__quadlet_stack_tree_stale | length > 0) }}

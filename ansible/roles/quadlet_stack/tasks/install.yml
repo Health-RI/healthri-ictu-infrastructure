@@ -1,0 +1,12 @@
+---
+- name: Install the units
+  ansible.builtin.include_tasks: write_tree.yml
+  vars:
+    __quadlet_stack_tree_dest: "{{ __quadlet_stack_unit_dir }}"
+    __quadlet_stack_stop_removed: true
+
+- name: Reload systemd so Quadlet regenerates the services
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+    scope: "{{ __quadlet_stack_scope }}"
+  when: __quadlet_stack_tree_changed

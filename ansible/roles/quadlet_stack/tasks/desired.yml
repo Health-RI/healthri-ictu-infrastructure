@@ -1,0 +1,127 @@
+---
+# Builds __quadlet_stack_desired: {relative path: content} for every file that
+# should end up in the unit directory, and works out which units changed.
+
+- name: Find unit files in the checkout
+  ansible.builtin.find:
+    paths: "{{ quadlet_stack_src }}/quadlet"
+    recurse: true
+    file_type: file
+  register: __quadlet_stack_found
+
+- name: Read unit files
+  ansible.builtin.slurp:
+    src: "{{ item.path }}"
+  loop: "{{ __quadlet_stack_found.files | sort(attribute='path') }}"
+  loop_control:
+    label: "{{ item.path | relpath(quadlet_stack_src ~ '/quadlet') }}"
+  register: __quadlet_stack_slurped
+
+- name: Collect the unit files
+  ansible.builtin.set_fact:
+    __quadlet_stack_desired: >-
+      {{ dict(__quadlet_stack_slurped.results
+              | map(attribute='source') | map('relpath', quadlet_stack_src ~ '/quadlet')
+              | zip(__quadlet_stack_slurped.results | map(attribute='content') | map('b64decode'))) }}
+
+- name: List the units
+  ansible.builtin.set_fact:
+    __quadlet_stack_units: >-
+      {{ __quadlet_stack_desired.keys()
+         | select('match', '^[^/]+\.(container|kube|build|network|volume|pod|image)$')
+         | sort }}
+
+# Generated .build units use paths relative to the repository. Pin them to this
+# checkout with a drop-in that sorts last (zz-), so it overrides other drop-ins.
+- name: Work out build contexts
+  ansible.builtin.set_fact:
+    __quadlet_stack_build_contexts: >-
+      {{ __quadlet_stack_build_contexts | default({}) | combine({item: __quadlet_stack_context}) }}
+  vars:
+    __quadlet_stack_wd: >-
+      {{ __quadlet_stack_desired[item] | regex_findall('(?m)^SetWorkingDirectory=(.*)$') | last | default('') | trim }}
+    __quadlet_stack_context: >-
+      {{ (__quadlet_stack_wd is match('^/'))
+         | ternary(__quadlet_stack_wd, quadlet_stack_src ~ '/' ~ (__quadlet_stack_wd | regex_replace('^\./', ''))) }}
+  loop: "{{ __quadlet_stack_units | select('match', '.*\\.build$') | list }}"
+  when: __quadlet_stack_wd | length > 0 and __quadlet_stack_wd not in ['unit', 'file']
+
+- name: Add build-path drop-ins for this checkout
+  ansible.builtin.set_fact:
+    __quadlet_stack_desired: >-
+      {{ __quadlet_stack_desired | combine({
+           item.key ~ '.d/zz-deploy-paths.conf': lookup('ansible.builtin.template', 'build-paths.conf.j2')
+         }) }}
+  vars:
+    __quadlet_stack_ctx: "{{ item.value }}"
+    __quadlet_stack_file: >-
+      {{ __quadlet_stack_desired[item.key] | regex_findall('(?m)^File=(.*)$') | last | default('') | trim }}
+  loop: "{{ __quadlet_stack_build_contexts | default({}) | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+# A change in a build context (e.g. frontend/index.html) must rebuild the image
+# even when the unit files are unchanged.
+- name: Hash build contexts
+  ansible.builtin.shell:
+    cmd: >-
+      set -o pipefail &&
+      cd {{ item.value | quote }} &&
+      find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1
+    executable: /bin/bash
+  loop: "{{ __quadlet_stack_build_contexts | default({}) | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}: {{ item.value }}"
+  register: __quadlet_stack_context_hashes
+  changed_when: false
+
+- name: Fingerprint each unit (its file, its drop-ins and, for builds, its context)
+  ansible.builtin.set_fact:
+    __quadlet_stack_fingerprints: >-
+      {{ __quadlet_stack_fingerprints | default({}) | combine({
+           item: ((__quadlet_stack_desired | dict2items
+                   | selectattr('key', 'match', '^' ~ (item | regex_escape) ~ '(\.d/.*)?$')
+                   | sort(attribute='key') | to_json)
+                  ~ (__quadlet_stack_context_hashes.results
+                     | selectattr('item.key', 'equalto', item) | map(attribute='stdout') | first | default('')))
+                 | hash('sha256')
+         }) }}
+  loop: "{{ __quadlet_stack_units }}"
+
+- name: Read the state file of the last deployment
+  ansible.builtin.slurp:
+    src: "{{ __quadlet_stack_state_dir }}/deployed.json"
+  register: __quadlet_stack_previous_raw
+  failed_when: false
+
+# Read-only; the git module cannot just read HEAD.
+- name: Read the deployed commit
+  ansible.builtin.command: git -C {{ quadlet_stack_src | quote }} rev-parse HEAD # noqa: command-instead-of-module
+  register: __quadlet_stack_git_head
+  changed_when: false
+  failed_when: false
+
+- name: Load the previously deployed state
+  ansible.builtin.set_fact:
+    __quadlet_stack_commit: "{{ __quadlet_stack_git_head.stdout | default('') | trim }}"
+    __quadlet_stack_previous: >-
+      {{ ('content' in __quadlet_stack_previous_raw)
+         | ternary((__quadlet_stack_previous_raw.content | default('e30=') | b64decode | from_json).units | default({}), {}) }}
+    __quadlet_stack_changed: []
+
+- name: Mark units whose fingerprint differs from the last successful deployment
+  ansible.builtin.set_fact:
+    __quadlet_stack_changed: "{{ __quadlet_stack_changed + [item] }}"
+  loop: "{{ __quadlet_stack_units }}"
+  when: __quadlet_stack_previous[item] | default('') != __quadlet_stack_fingerprints[item]
+
+- name: Mark units that were removed from the repository
+  ansible.builtin.set_fact:
+    __quadlet_stack_removed: "{{ __quadlet_stack_previous.keys() | reject('in', __quadlet_stack_units) | list }}"
+
+- name: Show what will change
+  ansible.builtin.debug:
+    msg:
+      - "Commit: {{ __quadlet_stack_commit | default('unknown', true) }}"
+      - "Changed units: {{ __quadlet_stack_changed | join(', ') | default('none', true) }}"
+      - "Removed units: {{ __quadlet_stack_removed | join(', ') | default('none', true) }}"

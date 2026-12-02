@@ -1,0 +1,11 @@
+---
+# Copy to inventory/hosts.yml (git-ignored) and adjust.
+quadlet_hosts:
+  hosts:
+    deploy-host.example.internal:
+      # Rootless (recommended): connect as an admin and become the stack user,
+      # which owns the containers. That user needs lingering enabled.
+      quadlet_stack_user: stack
+      quadlet_stack_src: /opt/stack
+      # Let the role clone/update the checkout (optional):
+      # quadlet_stack_git_repo: https://forgejo.example.internal/health-ri/healthri-ictu-infrastructure.git

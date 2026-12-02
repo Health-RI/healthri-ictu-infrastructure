@@ -1,0 +1,53 @@
+---
+# Wait for one container (__quadlet_stack_container) to be running, and healthy
+# if it defines a health check. On timeout, show its log and fail.
+
+- name: Wait for container | {{ __quadlet_stack_container }}
+  vars:
+    __quadlet_stack_has_health: "{{ __quadlet_stack_desired[__quadlet_stack_container] is search('(?m)^HealthCmd=') }}"
+    __quadlet_stack_cname: >-
+      {{ __quadlet_stack_desired[__quadlet_stack_container] | regex_findall('(?m)^ContainerName=(.*)$') | last
+         | default('systemd-' ~ (__quadlet_stack_container | regex_replace('\.container$', '')), true) | trim }}
+    __quadlet_stack_service: "{{ __quadlet_stack_container | regex_replace('\\.container$', '') }}.service"
+  block:
+    - name: Wait until the container is running (and healthy) | {{ __quadlet_stack_container }}
+      ansible.builtin.command:
+        argv: [podman, inspect, --format, json, "{{ __quadlet_stack_cname }}"]
+      register: __quadlet_stack_inspect
+      changed_when: false
+      failed_when: false
+      retries: "{{ (quadlet_stack_health_timeout | int / 3) | round(0, 'ceil') | int }}"
+      delay: 3
+      until: >-
+        __quadlet_stack_inspect.rc == 0
+        and (__quadlet_stack_inspect.stdout | from_json | first).State.Status == 'running'
+        and (not __quadlet_stack_has_health
+             or ((__quadlet_stack_inspect.stdout | from_json | first).State.Health.Status | default('')) == 'healthy')
+
+    - name: Fail if the container is not ready | {{ __quadlet_stack_container }}
+      ansible.builtin.fail:
+        msg: "{{ __quadlet_stack_container }} is not ready"
+      when: >-
+        __quadlet_stack_inspect.rc != 0
+        or (__quadlet_stack_inspect.stdout | from_json | first).State.Status != 'running'
+        or (__quadlet_stack_has_health
+            and ((__quadlet_stack_inspect.stdout | from_json | first).State.Health.Status | default('')) != 'healthy')
+
+  rescue:
+    - name: Read the service log | {{ __quadlet_stack_service }}
+      ansible.builtin.command:
+        argv: "{{ ['journalctl'] + (__quadlet_stack_rootless | ternary(['--user'], [])) + ['-u', __quadlet_stack_service, '-n', '40', '--no-pager'] }}"
+      register: __quadlet_stack_journal
+      changed_when: false
+      failed_when: false
+
+    - name: Report that the container did not become ready | {{ __quadlet_stack_container }}
+      ansible.builtin.fail:
+        msg: |
+          {{ __quadlet_stack_service }} did not become ready within {{ quadlet_stack_health_timeout }}s
+          (container {{ __quadlet_stack_cname }}: {{ (__quadlet_stack_inspect.rc == 0)
+             | ternary((__quadlet_stack_inspect.stdout | from_json | first).State.Status ~ ', health '
+                       ~ ((__quadlet_stack_inspect.stdout | from_json | first).State.Health.Status | default('none')),
+                       'not found') }}).
+          Last log lines:
+          {{ __quadlet_stack_journal.stdout | default('(no log)') }}

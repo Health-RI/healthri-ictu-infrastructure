@@ -1,0 +1,5 @@
+---
+# Needed by Molecule's docker driver only; the role itself uses ansible.builtin.
+collections:
+  - name: community.docker
+    version: ">=4.0.0"
