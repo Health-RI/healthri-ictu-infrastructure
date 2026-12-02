@@ -1,0 +1,39 @@
+name: Deploy
+
+# Deploys the stack on the host whose Forgejo runner has the "quadlet-host" label
+# (set up with ansible/playbooks/runner.yml). The job runs directly on that host
+# as the runner's unprivileged user, so it uses no `uses:` actions (those need
+# Node.js and internet access), only git, shell and the Ansible role.
+#
+# Triggers:
+#  - push to main: when the Forgejo pull mirror syncs new commits on main, Forgejo
+#    emits a regular push event for them, so this runs right after each sync;
+#  - workflow_dispatch: deploy by hand (Actions > Deploy > Run workflow).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: quadlet-host
+    env:
+      STACK_DIR: /opt/stack
+    steps:
+      - name: Update /opt/stack to the latest main
+        run: |
+          set -euo pipefail
+          [ -d "$STACK_DIR/.git" ] || git init -q "$STACK_DIR"
+          cd "$STACK_DIR"
+          # The job token (FORGEJO_TOKEN) may read this repository over git HTTP.
+          # Always deploy the newest main, even if this run was queued behind a newer one.
+          git -c http.extraHeader="Authorization: Bearer ${FORGEJO_TOKEN}" \
+            fetch --quiet --depth 1 "${FORGEJO_SERVER_URL}/${FORGEJO_REPOSITORY}.git" main
+          git checkout --quiet --force --detach FETCH_HEAD
+          git clean -fdq
+          echo "Checked out $(git rev-parse --short HEAD): $(git log -1 --format=%s)"
+
+      - name: Deploy with Ansible
+        working-directory: /opt/stack/ansible
+        run: ansible-playbook -i localhost, -c local -e quadlet_stack_hosts=all playbooks/deploy.yml

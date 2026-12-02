@@ -1,0 +1,21 @@
+# Managed by Ansible (forgejo_runner role). Options not set here use the
+# runner's defaults; see `forgejo-runner generate-config` for all of them.
+log:
+  level: info
+
+runner:
+  capacity: 1
+  timeout: 1h
+  labels:
+    - "{{ forgejo_runner_label }}:host"
+
+host:
+  workdir_parent: {{ __forgejo_runner_home }}/runner/work
+
+server:
+  connections:
+    forgejo:
+      url: {{ forgejo_runner_instance_url }}
+      uuid: {{ forgejo_runner_uuid }}
+      # The token is not in this file: systemd passes it as a credential.
+      token_url: file:$CREDENTIALS_DIRECTORY/runner-token

@@ -9,7 +9,8 @@ docker-compose.yml    # the source of truth (currently a hello-world nginx front
 frontend/             # the hello-world page and its Dockerfile
 quadlet/              # Podman Quadlet units GENERATED from docker-compose.yml, plus hand-written drop-ins (*.d/)
 scripts/quadlet.sh    # generates and checks quadlet/
-ansible/              # Ansible role + playbook that installs quadlet/ on hosts, with Molecule tests
+ansible/              # Ansible roles + playbooks (deploy the stack, set up the runner), with Molecule tests
+.forgejo/workflows/   # Deploy workflow, run by the Forgejo runner on the deploy host
 .env.example          # variable names with safe defaults; the generator uses these values
 ```
 
@@ -65,15 +66,19 @@ cd /opt/stack/ansible && ansible-playbook -i localhost, -c local -e quadlet_stac
 
 The role uses only `ansible.builtin`, so hosts and control nodes need `ansible-core` and no extra collections.
 
+### Automatic deployment from Forgejo
+
+The deploy host runs a Forgejo runner as the unprivileged user `stack`. When the Forgejo pull mirror syncs new commits on `main`, Forgejo emits a regular `push` event and the **Deploy** workflow (`.forgejo/workflows/deploy.yml`) runs on that host: it updates `/opt/stack` to the latest `main` and runs the deploy playbook locally, rootless. It can also be started by hand (*Actions > Deploy > Run workflow*). Set the runner up once with `ansible/playbooks/runner.yml`; see [`ansible/roles/forgejo_runner`](ansible/roles/forgejo_runner/README.md), including the security notes.
+
 ### Testing the Ansible code
 
-The **Ansible** GitHub workflow runs `ansible-lint` (production profile) and a Molecule scenario that deploys the real units with systemd and Podman, rootless and rootful. It checks idempotence, that a change in `frontend/` rebuilds and redeploys the page, and that a unit Quadlet rejects never replaces the working ones. Locally (Docker with cgroup v2 required for Molecule):
+The **Ansible** GitHub workflow runs `ansible-lint` (production profile) and Molecule. The `runner` scenario checks the runner setup with real systemd and a stand-in runner binary. The `default` scenario deploys the real units with systemd and Podman, rootless and rootful. It checks idempotence, that a change in `frontend/` rebuilds and redeploys the page, and that a unit Quadlet rejects never replaces the working ones. Locally (Docker with cgroup v2 required for Molecule):
 
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r ansible/requirements-dev.txt
 ansible-lint
-cd ansible && molecule test
+cd ansible && molecule test --all
 ```
 
 ## Conventions

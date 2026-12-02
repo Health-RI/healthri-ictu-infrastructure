@@ -1,0 +1,166 @@
+---
+# Sets up a Forgejo runner on the deploy host. Run as root (become: true).
+
+- name: Require the registration settings
+  ansible.builtin.assert:
+    that:
+      - forgejo_runner_instance_url is match('^https?://')
+      - forgejo_runner_uuid | length > 0
+      - forgejo_runner_token | length > 0
+    fail_msg: >-
+      Set forgejo_runner_instance_url (e.g. https://forgejo.example.internal), forgejo_runner_uuid and
+      forgejo_runner_token. Create the runner in Forgejo (repository > Settings > Actions > Runners >
+      Create new runner) and copy the UUID and token it shows; keep the token in Ansible Vault.
+    quiet: true
+
+- name: Require the runner binary
+  ansible.builtin.assert:
+    that: forgejo_runner_binary | length > 0 and forgejo_runner_binary is file
+    fail_msg: >-
+      Set forgejo_runner_binary to the path of the forgejo-runner binary on the control node
+      ({{ forgejo_runner_binary | default('unset', true) }} was not found). Download it from
+      https://code.forgejo.org/forgejo/runner/releases (on a machine with internet access) and verify its signature.
+    quiet: true
+
+# --- User for rootless Podman -------------------------------------------------
+- name: Create the runner user | {{ forgejo_runner_user }}
+  ansible.builtin.user:
+    name: "{{ forgejo_runner_user }}"
+    comment: Forgejo runner and Quadlet stack
+    shell: /bin/bash
+    create_home: true
+
+- name: Look up the runner user
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ forgejo_runner_user }}"
+
+- name: Remember the runner user's uid and home
+  ansible.builtin.set_fact:
+    __forgejo_runner_uid: "{{ ansible_facts.getent_passwd[forgejo_runner_user][1] }}"
+    __forgejo_runner_home: "{{ ansible_facts.getent_passwd[forgejo_runner_user][4] }}"
+
+- name: Read subordinate id ranges
+  ansible.builtin.slurp:
+    src: "{{ item }}"
+  loop:
+    - /etc/subuid
+    - /etc/subgid
+  register: __forgejo_runner_subids
+  failed_when: false
+
+- name: Require subordinate id ranges for rootless Podman
+  ansible.builtin.assert:
+    that: >-
+      (item.content | default('') | b64decode) is search('(?m)^(' ~ (forgejo_runner_user | regex_escape) ~ '|' ~ __forgejo_runner_uid ~ '):')
+    fail_msg: >-
+      {{ forgejo_runner_user }} has no entry in {{ item.item }}; rootless Podman needs one.
+      Fix: pick a range no other user uses (see {{ item.item }}), e.g. as root:
+      usermod --add-subuids 200000-265535 --add-subgids 200000-265535 {{ forgejo_runner_user }}
+    quiet: true
+  loop: "{{ __forgejo_runner_subids.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Enable lingering (user services run without a login and start at boot)
+  ansible.builtin.command: loginctl enable-linger {{ forgejo_runner_user }}
+  args:
+    creates: /var/lib/systemd/linger/{{ forgejo_runner_user }}
+
+- name: Wait for the user's systemd manager
+  ansible.builtin.wait_for:
+    path: /run/user/{{ __forgejo_runner_uid }}/bus
+    timeout: 60
+
+- name: Create the stack checkout directory | {{ forgejo_runner_stack_dir }}
+  ansible.builtin.file:
+    path: "{{ forgejo_runner_stack_dir }}"
+    state: directory
+    owner: "{{ forgejo_runner_user }}"
+    group: "{{ forgejo_runner_user }}"
+    mode: "0755"
+
+- name: Install ansible-core for the Deploy workflow
+  ansible.builtin.package:
+    name: ansible-core
+    state: present
+  when: forgejo_runner_install_ansible
+
+# --- Runner ---------------------------------------------------------------------
+- name: Install the runner binary
+  ansible.builtin.copy:
+    src: "{{ forgejo_runner_binary }}"
+    dest: /usr/local/bin/forgejo-runner
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Restart the runner
+
+- name: Check that the runner binary runs
+  ansible.builtin.command: /usr/local/bin/forgejo-runner --version
+  register: __forgejo_runner_version
+  changed_when: false
+  failed_when: false
+
+- name: Require a working runner binary
+  ansible.builtin.assert:
+    that: __forgejo_runner_version.rc == 0
+    fail_msg: >-
+      /usr/local/bin/forgejo-runner does not run on {{ inventory_hostname }}
+      ({{ __forgejo_runner_version.stderr | default(__forgejo_runner_version.msg | default('')) | trim }}).
+      Check that you downloaded the build for {{ ansible_facts.architecture }} Linux.
+    quiet: true
+
+- name: Create the token directory
+  ansible.builtin.file:
+    path: /etc/{{ forgejo_runner_service }}
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Store the runner token (passed to the service as a systemd credential)
+  ansible.builtin.copy:
+    dest: /etc/{{ forgejo_runner_service }}/runner-token
+    content: "{{ forgejo_runner_token }}"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Restart the runner
+
+- name: Create the runner directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ forgejo_runner_user }}"
+    group: "{{ forgejo_runner_user }}"
+    mode: "0700"
+  loop:
+    - "{{ __forgejo_runner_home }}/runner"
+    - "{{ __forgejo_runner_home }}/runner/work"
+
+- name: Write the runner configuration
+  ansible.builtin.template:
+    src: config.yml.j2
+    dest: "{{ __forgejo_runner_home }}/runner/config.yml"
+    owner: "{{ forgejo_runner_user }}"
+    group: "{{ forgejo_runner_user }}"
+    mode: "0600"
+  notify: Restart the runner
+
+- name: Install the systemd service
+  ansible.builtin.template:
+    src: runner.service.j2
+    dest: /etc/systemd/system/{{ forgejo_runner_service }}.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart the runner
+
+- name: Enable and start the runner
+  ansible.builtin.systemd_service:
+    name: "{{ forgejo_runner_service }}.service"
+    enabled: true
+    state: started
+    daemon_reload: true

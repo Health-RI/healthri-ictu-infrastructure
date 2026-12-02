@@ -1,0 +1,26 @@
+---
+# Forgejo instance and the runner's registration. Create the runner in Forgejo
+# (repository > Settings > Actions > Runners > Create new runner) and copy the
+# UUID and token it shows. Keep the token in Ansible Vault.
+forgejo_runner_instance_url: ""
+forgejo_runner_uuid: ""
+forgejo_runner_token: ""
+
+# Path, on the control node, of the forgejo-runner binary to install. In a closed
+# network, download it elsewhere (and verify its signature) first.
+forgejo_runner_binary: ""
+
+# Unprivileged user that runs the runner and owns the rootless containers.
+forgejo_runner_user: stack
+
+# Label the Deploy workflow targets (runs-on). Jobs run directly on the host.
+forgejo_runner_label: quadlet-host
+
+# Checkout the Deploy workflow keeps up to date and deploys from.
+forgejo_runner_stack_dir: /opt/stack
+
+# Install ansible-core from the distribution, for the Deploy workflow.
+forgejo_runner_install_ansible: true
+
+# Name of the systemd service and of /etc/<name>/ (holds the token).
+forgejo_runner_service: forgejo-runner-quadlet

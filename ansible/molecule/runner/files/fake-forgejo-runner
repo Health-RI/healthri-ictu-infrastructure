@@ -1,0 +1,16 @@
+#!/bin/bash
+# Stand-in for forgejo-runner in the Molecule test: checks what systemd and
+# the role give it, then idles like `forgejo-runner daemon`.
+set -euo pipefail
+case "${1:-}" in
+  --version | -v) echo "forgejo-runner version v0.0.0-test"; exit 0 ;;
+  daemon) ;;
+  *) echo "unexpected arguments: $*" >&2; exit 2 ;;
+esac
+[[ "${2:-}" == -c && -r "${3:-}" ]] || { echo "daemon needs -c <readable config>" >&2; exit 2; }
+config="$3"
+[[ -r "${CREDENTIALS_DIRECTORY:-}/runner-token" ]] || { echo "no runner-token credential" >&2; exit 3; }
+grep -q 'token_url: file:\$CREDENTIALS_DIRECTORY/runner-token' "$config" || { echo "config lacks token_url" >&2; exit 4; }
+grep -q -- '- "quadlet-host:host"' "$config" || { echo "config lacks the host label" >&2; exit 5; }
+echo "fake runner up as $(id -un), token $(wc -c <"$CREDENTIALS_DIRECTORY/runner-token") bytes"
+exec sleep infinity
