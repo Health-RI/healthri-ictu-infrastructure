@@ -101,16 +101,18 @@ check_prereqs() {
 # only .env.example and an empty environment.
 resolve_compose() {
   info "Resolving $COMPOSE_FILE with variables from $ENV_FILE"
-  local fmt
-  for fmt in yaml json; do
-    if ! env -i PATH="$PATH" HOME="$HOME" \
-      docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" \
-      config --no-path-resolution --format "$fmt" >"$WORK/resolved.$fmt" 2>"$WORK/compose.err"; then
-      cat "$WORK/compose.err" >&2
-      die "docker compose could not parse $COMPOSE_FILE (see message above)." \
-        "Fix $COMPOSE_FILE first; 'docker compose config' must succeed."
-    fi
-  done
+  if ! env -i PATH="$PATH" HOME="$HOME" \
+    docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" \
+    config --no-path-resolution --format json >"$WORK/raw.json" 2>"$WORK/compose.err"; then
+    cat "$WORK/compose.err" >&2
+    die "docker compose could not parse $COMPOSE_FILE (see message above)." \
+      "Fix $COMPOSE_FILE first; 'docker compose config' must succeed."
+  fi
+  # 'docker compose config' expands ports to long form with the Swarm-only
+  # default "mode: ingress", which podlet cannot convert. Drop that default.
+  # (JSON is valid YAML, so podlet reads this file directly.)
+  jq '(.services[]?.ports[]? | select(.mode == "ingress")) |= del(.mode)' \
+    "$WORK/raw.json" >"$WORK/resolved.json"
   local unset_vars
   # Compose warns: The \"VAR\" variable is not set. (quotes may be escaped)
   unset_vars="$(grep -oE 'The \\?"[A-Za-z_][A-Za-z0-9_]*\\?" variable is not set' "$WORK/compose.err" \
@@ -201,7 +203,7 @@ run_podlet() {
   info "Generating Quadlet units with podlet $PODLET_VERSION (Podman $PODMAN_TARGET)"
   mkdir -p "$WORK/out"
   if ! "$PODLET_BIN" --podman-version "$PODMAN_TARGET" --file "$WORK/out" \
-    compose "$WORK/resolved.yaml" >"$WORK/podlet.out" 2>&1; then
+    compose "$WORK/resolved.json" >"$WORK/podlet.out" 2>&1; then
     cat "$WORK/podlet.out" >&2
     die "podlet could not convert $COMPOSE_FILE (see message above)." \
       "This usually means a Compose option has no Quadlet equivalent." \
