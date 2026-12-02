@@ -1,0 +1,13 @@
+# Builds the hello-world frontend image from frontend/ in this repository.
+# Assumes the repository is checked out at /opt/stack; adjust both paths if not.
+# Requires Podman 5.2 or newer (.build units).
+
+[Unit]
+Description=Build the hello-world frontend image
+
+[Build]
+ImageTag=localhost/hello:main
+File=/opt/stack/frontend/Dockerfile
+SetWorkingDirectory=/opt/stack/frontend
+Label=owner=health-ri
+Label=managed-by=quadlet
