@@ -28,7 +28,7 @@ The **Quadlet sync** GitHub workflow runs `scripts/quadlet.sh check` on every pu
 
 The script stops with explicit instructions when the Compose file cannot be converted, for example:
 
-- a service with `build:` but no `image:` tag (Quadlet needs a name for the image it builds);
+- a service with `build:` but no `build.tags` (Quadlet needs a name for the image it builds, and podlet rejects `image:` together with `build:`);
 - an untagged or `:latest` image;
 - a `${VARIABLE}` without a value in `.env.example` (podlet cannot interpolate, so the script resolves variables from `.env.example` only, never from `.env` or your shell);
 - a Compose option that podlet cannot convert to Quadlet.

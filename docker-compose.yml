@@ -2,8 +2,11 @@ name: hello
 
 services:
   hello:
-    build: ./frontend
-    image: localhost/hello:main
+    build:
+      context: ./frontend
+      # podlet needs the image name here (not in image:) to generate the .build unit.
+      tags:
+        - localhost/hello:main
     container_name: hello
     restart: unless-stopped
     ports:

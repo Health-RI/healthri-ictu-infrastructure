@@ -130,36 +130,65 @@ resolve_compose() {
 validate_compose() {
   info "Checking $COMPOSE_FILE for Quadlet requirements"
   local problems=()
-  local svc build image
-  while IFS=$'\t' read -r svc build image; do
-    if [[ "$build" == "true" && -z "$image" ]]; then
-      problems+=(
-        "Service '$svc' has a 'build:' section but no 'image:' tag."
-        "  Quadlet needs a name for the image it builds."
-        "  Fix: in $COMPOSE_FILE, add under services.$svc:"
-        "      image: localhost/$svc:main"
-        ""
-      )
-    elif [[ -z "$image" ]]; then
-      problems+=("Service '$svc' has neither 'image:' nor 'build:'." "")
-    elif [[ "$image" != *@sha256:* ]]; then
-      local tag="${image##*/}"
-      if [[ "$tag" != *:* ]]; then
+  local svc build image tags ref refs
+  # Unit separator, not tab: read would merge empty tab-separated fields.
+  while IFS=$'\x1f' read -r svc build image tags; do
+    if [[ "$build" == "true" ]]; then
+      if [[ -n "$image" ]]; then
         problems+=(
-          "Service '$svc' uses image '$image' without a tag (that means :latest)."
-          "  Fix: in $COMPOSE_FILE, pin it, e.g.  image: $image:<version>"
+          "Service '$svc' sets both 'image:' and 'build:'. podlet rejects that combination."
+          "  Fix: in $COMPOSE_FILE, remove  image: $image  from services.$svc and put the"
+          "  name under the build section instead:"
+          "      build:"
+          "        context: <your build context>"
+          "        tags:"
+          "          - $image"
           ""
         )
-      elif [[ "$tag" == *:latest ]]; then
+        continue
+      fi
+      if [[ -z "$tags" ]]; then
         problems+=(
-          "Service '$svc' uses image '$image'. This repository never uses :latest."
-          "  Fix: in $COMPOSE_FILE, replace ':latest' with a fixed version."
+          "Service '$svc' has a 'build:' section without 'tags:'."
+          "  Quadlet needs a name for the image it builds, and podlet reads it from build.tags."
+          "  Fix: in $COMPOSE_FILE, change services.$svc.build to the long form, e.g.:"
+          "      build:"
+          "        context: <your build context, e.g. ./frontend>"
+          "        tags:"
+          "          - localhost/$svc:main"
+          "  (Do not use 'image:' for this; podlet rejects 'image:' together with 'build:'.)"
+          ""
+        )
+        continue
+      fi
+      refs="$tags"
+    elif [[ -n "$image" ]]; then
+      refs="$image"
+    else
+      problems+=("Service '$svc' has neither 'image:' nor 'build:'." "")
+      continue
+    fi
+    local where="image: $refs"
+    [[ "$build" == "true" ]] && where="build.tags"
+    for ref in ${refs//,/ }; do
+      [[ "$ref" == *@sha256:* ]] && continue
+      if [[ "${ref##*/}" != *:* ]]; then
+        problems+=(
+          "Service '$svc' uses image '$ref' without a tag (that means :latest)."
+          "  Fix: in $COMPOSE_FILE ($where), pin it, e.g.  $ref:<version>"
+          ""
+        )
+      elif [[ "$ref" == *:latest ]]; then
+        problems+=(
+          "Service '$svc' uses image '$ref'. This repository never uses :latest."
+          "  Fix: in $COMPOSE_FILE ($where), replace ':latest' with a fixed version."
           ""
         )
       fi
-    fi
+    done
   done < <(jq -r '.services | to_entries[] |
-      [.key, (.value.build != null | tostring), (.value.image // "")] | @tsv' "$WORK/resolved.json")
+      [.key, (.value.build != null | tostring), (.value.image // ""),
+       ((.value.build.tags // []) | join(","))] | join("\u001f")' "$WORK/resolved.json")
 
   if ((${#problems[@]})); then
     die "$COMPOSE_FILE cannot be converted yet:" "" "${problems[@]}" \
