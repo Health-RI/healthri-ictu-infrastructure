@@ -9,7 +9,8 @@
     __verify_env: >-
       {{ __verify_rootless | ternary({'XDG_RUNTIME_DIR': '/run/user/' ~ ansible_facts.get('user_uid', '')}, {}) }}
     __verify_unit_dir: >-
-      {{ __verify_rootless | ternary(ansible_facts.get('user_dir', '') ~ '/.config/containers/systemd', '/etc/containers/systemd') }}/healthri-ictu-infrastructure
+      {{ __verify_rootless
+         | ternary(ansible_facts.get('user_dir', '') ~ '/.config/containers/systemd', '/etc/containers/systemd') }}/healthri-ictu-infrastructure
   environment: "{{ __verify_env }}"
   tasks:
     - name: The page is served
