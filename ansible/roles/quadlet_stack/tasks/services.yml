@@ -1,0 +1,27 @@
+---
+# Start every unit; restart the ones that changed. A container is also restarted
+# when a unit it uses changed (Image=x.build, Network=x.network, Volume=x.volume:...).
+
+- name: Work out which units to restart
+  ansible.builtin.set_fact:
+    __quadlet_stack_restart: >-
+      {{ __quadlet_stack_restart | default([])
+         + ((item in __quadlet_stack_changed
+             or (__quadlet_stack_desired[item]
+                 | regex_findall('(?m)^(?:Image|Network|Volume|Pod)=([^\s:]+\.(?:build|network|volume|image|pod))')
+                 | select('in', __quadlet_stack_changed) | list | length > 0))
+            | ternary([item], [])) }}
+  loop: "{{ __quadlet_stack_units }}"
+
+# Order: networks, volumes and images first, then builds, then pods and containers.
+# A .build service is a oneshot that does not stay active, so "started" would
+# rebuild on every run. Builds are only run when they changed; a container that
+# needs a missing image starts its build itself (Quadlet adds the dependency).
+- name: Start or restart services
+  ansible.builtin.include_tasks: service.yml
+  loop: >-
+    {{ (__quadlet_stack_units | select('match', '.*\.(network|volume|image)$') | list)
+       + (__quadlet_stack_units | select('match', '.*\.build$') | select('in', __quadlet_stack_restart) | list)
+       + (__quadlet_stack_units | select('match', '.*\.(pod|container|kube)$') | list) }}
+  loop_control:
+    loop_var: __quadlet_stack_unit

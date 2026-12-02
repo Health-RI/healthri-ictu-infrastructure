@@ -1,0 +1,6 @@
+---
+profile: production
+project_dir: ansible
+exclude_paths:
+  - .github/
+  - .tools/

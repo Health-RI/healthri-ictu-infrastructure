@@ -1,0 +1,8 @@
+---
+- name: Clone or update {{ quadlet_stack_src }}
+  ansible.builtin.git:
+    repo: "{{ quadlet_stack_git_repo }}"
+    dest: "{{ quadlet_stack_src }}"
+    version: "{{ quadlet_stack_git_version }}"
+    depth: 1
+    force: true

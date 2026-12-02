@@ -1,0 +1,18 @@
+---
+galaxy_info:
+  role_name: quadlet_stack
+  namespace: healthri
+  author: Health-RI
+  description: Install Podman Quadlet units from a repository checkout and (re)start what changed.
+  license: proprietary
+  min_ansible_version: "2.16"
+  platforms:
+    - name: Ubuntu
+      versions: [all]
+    - name: Debian
+      versions: [all]
+    - name: EL
+      versions: [all]
+    - name: Fedora
+      versions: [all]
+dependencies: []

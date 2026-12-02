@@ -1,0 +1,21 @@
+---
+# Name of the stack. Units are installed in their own subdirectory with this
+# name, so the role never touches other Quadlet units on the host.
+quadlet_stack_name: healthri-ictu-infrastructure
+
+# Checkout of this repository on the host. The role reads <src>/quadlet/ and,
+# for .build units, the build contexts inside the checkout.
+quadlet_stack_src: /opt/stack
+
+# Optional: let the role clone/update the checkout itself (e.g. when deploying
+# over SSH from a control node). Leave empty when something else updates
+# quadlet_stack_src, such as the Forgejo runner workflow.
+quadlet_stack_git_repo: ""
+quadlet_stack_git_version: main
+
+# .build units need Podman 5.2 or newer.
+quadlet_stack_min_podman: "5.2"
+
+# Seconds to wait for each container to be running (and healthy, if it has a
+# health check) after a deployment.
+quadlet_stack_health_timeout: 120

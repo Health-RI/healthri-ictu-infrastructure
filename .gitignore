@@ -19,3 +19,9 @@ docker-compose.override.yml
 
 # Tools downloaded by scripts
 .tools/
+
+# Local Ansible inventory
+ansible/inventory/hosts.yml
+
+# Python virtualenv for the Ansible tooling
+.venv/

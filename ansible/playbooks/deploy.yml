@@ -1,0 +1,16 @@
+---
+# Deploy the Quadlet stack from this repository.
+#
+#   Over SSH from a control node:   ansible-playbook playbooks/deploy.yml
+#   On the host itself (runner):    ansible-playbook -i localhost, -c local playbooks/deploy.yml
+#
+# Containers are owned by the user the play runs as. Set quadlet_stack_user to
+# become that user (e.g. "stack" for a rootless deployment); leave it unset to
+# run as the connecting user (root deploys system-wide).
+- name: Deploy the Quadlet stack
+  hosts: "{{ quadlet_stack_hosts | default('quadlet_hosts') }}"
+  gather_facts: true
+  become: "{{ quadlet_stack_user is defined }}"
+  become_user: "{{ quadlet_stack_user | default('root') }}"
+  roles:
+    - role: quadlet_stack

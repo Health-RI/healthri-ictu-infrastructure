@@ -1,0 +1,6 @@
+# Written by the quadlet_stack Ansible role: build paths for this checkout.
+[Build]
+SetWorkingDirectory={{ __quadlet_stack_ctx }}
+{% if __quadlet_stack_file | length > 0 and __quadlet_stack_file is not match('^/') %}
+File={{ __quadlet_stack_ctx }}/{{ __quadlet_stack_file }}
+{% endif %}

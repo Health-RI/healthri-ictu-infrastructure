@@ -1,0 +1,85 @@
+---
+- name: Prepare test hosts
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Wait for systemd to finish booting
+      ansible.builtin.command: systemctl is-system-running --wait # noqa: command-instead-of-module
+      register: __prepare_boot
+      changed_when: false
+      failed_when: __prepare_boot.stdout not in ['running', 'degraded']
+
+    - name: Create the stack user
+      ansible.builtin.user:
+        name: stack
+        shell: /bin/bash
+        create_home: true
+
+    - name: Give the stack user subordinate ids for rootless Podman
+      ansible.builtin.lineinfile:
+        path: "{{ item }}"
+        regexp: "^stack:"
+        line: "stack:200000:65536"
+        create: true
+        mode: "0644"
+      loop:
+        - /etc/subuid
+        - /etc/subgid
+
+    # Docker creates /home/stack (root-owned) for the storage volume before the user exists.
+    - name: Give the stack user its home and container storage volume
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: stack
+        group: stack
+        mode: "0755"
+      loop:
+        - /home/stack
+        - /home/stack/.local
+        - /home/stack/.local/share
+        - /home/stack/.local/share/containers
+
+    - name: Enable lingering for the stack user
+      ansible.builtin.command: loginctl enable-linger stack
+      args:
+        creates: /var/lib/systemd/linger/stack
+
+    - name: Look up the stack user
+      ansible.builtin.getent:
+        database: passwd
+        key: stack
+
+    - name: Wait for the stack user's systemd manager
+      ansible.builtin.wait_for:
+        path: /run/user/{{ ansible_facts.getent_passwd.stack[1] }}/bus
+        timeout: 60
+
+    - name: Pack the repository as it is in the working tree (tracked and new, not ignored)
+      ansible.builtin.shell:
+        cmd: >-
+          set -o pipefail &&
+          git ls-files -z --cached --others --exclude-standard
+          | tar --null -T - -czf {{ __prepare_tarball | quote }}
+        chdir: "{{ lookup('ansible.builtin.env', 'MOLECULE_PROJECT_DIRECTORY') }}/.."
+        executable: /bin/bash
+      delegate_to: localhost
+      run_once: true
+      changed_when: true
+      vars:
+        __prepare_tarball: "{{ lookup('ansible.builtin.env', 'MOLECULE_EPHEMERAL_DIRECTORY') }}/repo.tar.gz"
+
+    - name: Create the checkout directory
+      ansible.builtin.file:
+        path: /opt/stack
+        state: directory
+        owner: stack
+        group: stack
+        mode: "0755"
+
+    - name: Copy the repository to /opt/stack
+      ansible.builtin.unarchive:
+        src: "{{ lookup('ansible.builtin.env', 'MOLECULE_EPHEMERAL_DIRECTORY') }}/repo.tar.gz"
+        dest: /opt/stack
+        owner: stack
+        group: stack

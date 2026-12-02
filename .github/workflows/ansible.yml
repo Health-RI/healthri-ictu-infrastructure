@@ -1,0 +1,46 @@
+name: Ansible
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Install tools
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet -r ansible/requirements-dev.txt
+      - name: ansible-lint (production profile)
+        run: .venv/bin/ansible-lint
+
+  molecule:
+    # Deploys the real units with systemd + Podman in containers, rootless and rootful.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Install tools
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet -r ansible/requirements-dev.txt
+      - name: molecule test
+        working-directory: ansible
+        env:
+          PY_COLORS: "1"
+          ANSIBLE_FORCE_COLOR: "1"
+        run: |
+          export PATH="$GITHUB_WORKSPACE/.venv/bin:$PATH"
+          molecule test

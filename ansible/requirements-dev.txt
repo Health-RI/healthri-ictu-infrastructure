@@ -1,0 +1,6 @@
+# Tools to lint and test the Ansible code (not needed on deploy hosts).
+#   python3 -m venv .venv && .venv/bin/pip install -r ansible/requirements-dev.txt
+ansible-core==2.22.1
+ansible-lint==26.11.1
+molecule==26.11.1
+molecule-plugins[docker]==26.11.0

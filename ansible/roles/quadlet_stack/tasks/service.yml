@@ -1,0 +1,33 @@
+---
+# Start (or restart, if it changed) the service of one unit (__quadlet_stack_unit).
+# On failure, show the service log.
+
+- name: Start or restart service | {{ __quadlet_stack_unit }}
+  vars:
+    __quadlet_stack_service: >-
+      {{ __quadlet_stack_unit | regex_replace('^(.*)\.(build|network|volume|pod|image)$', '\1-\2')
+                              | regex_replace('\.(container|kube)$', '') }}.service
+  block:
+    - name: Start or restart | {{ __quadlet_stack_service }}
+      ansible.builtin.systemd_service:
+        name: "{{ __quadlet_stack_service }}"
+        state: "{{ (__quadlet_stack_unit in __quadlet_stack_restart) | ternary('restarted', 'started') }}"
+        scope: "{{ __quadlet_stack_scope }}"
+
+  rescue:
+    - name: Read the service log | {{ __quadlet_stack_service }}
+      ansible.builtin.command:
+        argv: >-
+          {{ ['journalctl'] + (__quadlet_stack_rootless | ternary(['--user'], []))
+             + ['-u', __quadlet_stack_service, '-n', '40', '--no-pager', '-o', 'cat'] }}
+      register: __quadlet_stack_service_log
+      changed_when: false
+      failed_when: false
+
+    - name: Report the failed service | {{ __quadlet_stack_service }}
+      ansible.builtin.fail:
+        msg: |
+          {{ __quadlet_stack_service }} (from {{ __quadlet_stack_unit }}) failed to
+          {{ (__quadlet_stack_unit in __quadlet_stack_restart) | ternary('restart', 'start') }}.
+          Last log lines:
+          {{ __quadlet_stack_service_log.stdout | default('(no log)') }}

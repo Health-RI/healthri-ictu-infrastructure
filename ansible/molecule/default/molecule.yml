@@ -1,0 +1,57 @@
+---
+# Integration test: deploys this repository's real Quadlet units with real
+# systemd and Podman, in two privileged containers: one rootless (user "stack"),
+# one rootful. Needs a Docker host with cgroup v2 (e.g. GitHub's ubuntu runners).
+#
+#   cd ansible && molecule test
+dependency:
+  name: galaxy
+  options:
+    requirements-file: ${MOLECULE_SCENARIO_DIRECTORY}/requirements.yml
+driver:
+  name: docker
+platforms:
+  - &platform
+    name: rootless
+    image: quadlet-test:ubuntu-26.04
+    dockerfile: Dockerfile
+    pre_build_image: false
+    command: /sbin/init
+    privileged: true
+    cgroupns_mode: host
+    tmpfs:
+      - /run
+      - /tmp
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+      # Container storage on a volume: overlayfs cannot nest on the container's own overlay.
+      - /var/lib/containers
+      - /home/stack/.local/share/containers
+    groups:
+      - quadlet_hosts
+  - <<: *platform
+    name: rootful
+provisioner:
+  name: ansible
+  env:
+    ANSIBLE_ROLES_PATH: ${MOLECULE_PROJECT_DIRECTORY}/roles
+  inventory:
+    host_vars:
+      rootless:
+        quadlet_stack_user: stack
+        quadlet_stack_src: /opt/stack
+      rootful:
+        quadlet_stack_src: /opt/stack
+verifier:
+  name: ansible
+scenario:
+  test_sequence:
+    - dependency
+    - destroy
+    - syntax
+    - create
+    - prepare
+    - converge
+    - idempotence
+    - verify
+    - destroy

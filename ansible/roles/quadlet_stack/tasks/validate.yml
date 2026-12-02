@@ -1,0 +1,29 @@
+---
+# Stage the units next to the live ones and let Quadlet itself check them, so a
+# broken unit never replaces a working one.
+
+- name: Stage the units
+  ansible.builtin.include_tasks: write_tree.yml
+  vars:
+    __quadlet_stack_tree_dest: "{{ __quadlet_stack_state_dir }}/staging"
+
+- name: Run the Quadlet generator on the staged units (dry run)
+  ansible.builtin.command:
+    argv: "{{ [__quadlet_stack_generator, '-dryrun'] + (__quadlet_stack_rootless | ternary(['-user'], [])) }}"
+  environment:
+    QUADLET_UNIT_DIRS: "{{ __quadlet_stack_state_dir }}/staging"
+  register: __quadlet_stack_dryrun
+  changed_when: false
+  failed_when: false
+
+- name: Require Quadlet to accept the units
+  ansible.builtin.assert:
+    that:
+      - __quadlet_stack_dryrun.rc == 0
+      - __quadlet_stack_dryrun.stderr is not search('(?i)error|unsupported|unknown key')
+    fail_msg: |
+      Quadlet rejected the units. Nothing was changed on {{ inventory_hostname }}.
+      {{ __quadlet_stack_dryrun.stderr }}
+      Usually a Podman version difference: compare PODMAN_TARGET in scripts/quadlet.sh with
+      this host's Podman ({{ __quadlet_stack_podman_version }}), regenerate, and push.
+    quiet: true

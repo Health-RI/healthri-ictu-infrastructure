@@ -1,0 +1,61 @@
+---
+# Deploys the Quadlet units in <quadlet_stack_src>/quadlet/.
+#
+# Runs as whichever user Ansible connects/becomes as:
+#  - a normal user: rootless, in ~/.config/containers/systemd/<name>/, systemctl --user
+#  - root: system-wide, in /etc/containers/systemd/<name>/
+#
+# Only units whose files (or, for .build units, build context) changed since the
+# last successful run are restarted, together with the containers that use them.
+
+- name: Set deployment mode and paths
+  ansible.builtin.set_fact:
+    __quadlet_stack_rootless: "{{ ansible_facts.user_uid | int != 0 }}"
+    __quadlet_stack_unit_dir: >-
+      {{ (ansible_facts.user_uid | int != 0)
+         | ternary(ansible_facts.user_dir ~ '/.config/containers/systemd', '/etc/containers/systemd') }}/{{ quadlet_stack_name }}
+    __quadlet_stack_state_dir: >-
+      {{ (ansible_facts.user_uid | int != 0)
+         | ternary(ansible_facts.user_dir ~ '/.local/state', '/var/lib') }}/{{ quadlet_stack_name }}
+    __quadlet_stack_scope: "{{ (ansible_facts.user_uid | int != 0) | ternary('user', 'system') }}"
+    # systemctl --user needs the user manager's runtime dir, which a non-login
+    # session (SSH with become, or a runner service) does not set.
+    __quadlet_stack_env: >-
+      {{ (ansible_facts.user_uid | int != 0) | ternary({
+           'XDG_RUNTIME_DIR': '/run/user/' ~ ansible_facts.user_uid,
+           'DBUS_SESSION_BUS_ADDRESS': 'unix:path=/run/user/' ~ ansible_facts.user_uid ~ '/bus'
+         }, {}) }}
+
+- name: Deploy the stack
+  environment: "{{ __quadlet_stack_env }}"
+  block:
+    - name: Check prerequisites
+      ansible.builtin.include_tasks: preflight.yml
+
+    - name: Update the repository checkout
+      ansible.builtin.include_tasks: checkout.yml
+      when: quadlet_stack_git_repo | length > 0
+
+    - name: Work out the desired units and what changed
+      ansible.builtin.include_tasks: desired.yml
+
+    - name: Validate the units with Quadlet before installing them
+      ansible.builtin.include_tasks: validate.yml
+
+    - name: Install the units
+      ansible.builtin.include_tasks: install.yml
+
+    - name: Start or restart services
+      ansible.builtin.include_tasks: services.yml
+
+    - name: Wait until containers are running and healthy
+      ansible.builtin.include_tasks: health.yml
+      loop: "{{ __quadlet_stack_units | select('match', '.*\\.container$') | list }}"
+      loop_control:
+        loop_var: __quadlet_stack_container
+
+    - name: Record the deployed state
+      ansible.builtin.copy:
+        dest: "{{ __quadlet_stack_state_dir }}/deployed.json"
+        content: "{{ {'commit': __quadlet_stack_commit, 'units': __quadlet_stack_fingerprints} | to_nice_json }}\n"
+        mode: "0644"
