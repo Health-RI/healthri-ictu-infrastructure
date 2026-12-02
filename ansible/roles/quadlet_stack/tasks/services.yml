@@ -14,11 +14,14 @@
   loop: "{{ __quadlet_stack_units }}"
 
 # Order: networks, volumes and images first, then builds, then pods and containers.
+# A .build service is a oneshot that does not stay active, so "started" would
+# rebuild on every run. Builds are only run when they changed; a container that
+# needs a missing image starts its build itself (Quadlet adds the dependency).
 - name: Start or restart services
   ansible.builtin.include_tasks: service.yml
   loop: >-
     {{ (__quadlet_stack_units | select('match', '.*\.(network|volume|image)$') | list)
-       + (__quadlet_stack_units | select('match', '.*\.build$') | list)
+       + (__quadlet_stack_units | select('match', '.*\.build$') | select('in', __quadlet_stack_restart) | list)
        + (__quadlet_stack_units | select('match', '.*\.(pod|container|kube)$') | list) }}
   loop_control:
     loop_var: __quadlet_stack_unit
