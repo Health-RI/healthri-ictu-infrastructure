@@ -108,11 +108,26 @@ resolve_compose() {
     die "docker compose could not parse $COMPOSE_FILE (see message above)." \
       "Fix $COMPOSE_FILE first; 'docker compose config' must succeed."
   fi
-  # 'docker compose config' expands ports to long form with the Swarm-only
-  # default "mode: ingress", which podlet cannot convert. Drop that default.
-  # (JSON is valid YAML, so podlet reads this file directly.)
-  jq '(.services[]?.ports[]? | select(.mode == "ingress")) |= del(.mode)' \
-    "$WORK/raw.json" >"$WORK/resolved.json"
+  # Undo two things 'docker compose config' adds that podlet cannot convert:
+  #  - ports in long form with the Swarm-only default "mode: ingress";
+  #  - the implicit "default" network with "name: <project>_default". It becomes
+  #    a network called after the project (<project>.network), so services can
+  #    still reach each other by name.
+  # Also drop null/empty fields that only appear in the JSON output.
+  # (JSON is valid YAML, so podlet reads the result directly.)
+  jq '
+    .services |= map_values(with_entries(select(.value != null)))
+    | .networks |= map_values(if .ipam == {} then del(.ipam) else . end)
+    | (.services[]?.ports[]? | select(.mode == "ingress")) |= del(.mode)
+    | .name as $p
+    | if (.networks.default.name? == ($p + "_default")) then
+        .networks[$p] = (.networks.default | del(.name))
+        | del(.networks.default)
+        | .services |= map_values(
+            if ((.networks? // {}) | has("default"))
+            then .networks[$p] = .networks.default | del(.networks.default)
+            else . end)
+      else . end' "$WORK/raw.json" >"$WORK/resolved.json"
   local unset_vars
   # Compose warns: The \"VAR\" variable is not set. (quotes may be escaped)
   unset_vars="$(grep -oE 'The \\?"[A-Za-z_][A-Za-z0-9_]*\\?" variable is not set' "$WORK/compose.err" \
@@ -199,12 +214,35 @@ validate_compose() {
 }
 
 # --- Step 3: run podlet ------------------------------------------------------
+# Specific advice for podlet errors we know about. Extend this when you meet a new one.
+podlet_hints() {
+  local out net
+  out="$(sed 's/\x1b\[[0-9;]*m//g' "$WORK/podlet.out")"
+  if grep -q '`image` and `build` cannot both be set' <<<"$out"; then
+    echo "HINT: remove 'image:' from the service and list the name under build.tags instead." >&2
+  fi
+  if grep -q 'could not convert port to short syntax' <<<"$out"; then
+    echo "HINT: write the port in short syntax in $COMPOSE_FILE, e.g.  - \"8080:80\"" >&2
+    echo "      (no 'mode:', 'app_protocol:' or 'name:' fields; those have no Quadlet equivalent)." >&2
+  fi
+  net="$(grep -o 'converting network `[^`]*`' <<<"$out" | cut -d'`' -f2 | head -1)"
+  if [[ -n "$net" ]] && grep -q '`name` is not supported' <<<"$out"; then
+    echo "HINT: remove 'name:' from networks.$net in $COMPOSE_FILE. Quadlet names the network" >&2
+    echo "      after its unit file. If the hosts need a specific name, set NetworkName= in a" >&2
+    echo "      drop-in: $OUT_DIR/$net.network.d/10-name.conf" >&2
+  fi
+  if grep -q 'unsupported\|not supported\|unknown field' <<<"$out" && [[ -z "$net" ]]; then
+    echo "HINT: the line above names the Compose option podlet does not support." >&2
+  fi
+}
+
 run_podlet() {
   info "Generating Quadlet units with podlet $PODLET_VERSION (Podman $PODMAN_TARGET)"
   mkdir -p "$WORK/out"
   if ! "$PODLET_BIN" --podman-version "$PODMAN_TARGET" --file "$WORK/out" \
     compose "$WORK/resolved.json" >"$WORK/podlet.out" 2>&1; then
     cat "$WORK/podlet.out" >&2
+    podlet_hints
     die "podlet could not convert $COMPOSE_FILE (see message above)." \
       "This usually means a Compose option has no Quadlet equivalent." \
       "The message names the option. Fix it in $COMPOSE_FILE by either:" \
