@@ -144,12 +144,24 @@ resolve_compose() {
 }
 
 # --- Step 2: check for things podlet/Quadlet need ---------------------------
+# "nginx:1" or "library/nginx:1" is short; "docker.io/library/nginx:1" and
+# "localhost/x:1" are not: the first path part must name a registry.
+is_short_name() {
+  local first="${1%%/*}"
+  [[ "$1" != */* ]] && return 0
+  [[ "$first" == localhost || "$first" == *.* || "$first" == *:* ]] && return 1
+  return 0
+}
+qualify() {
+  if [[ "$1" != */* ]]; then echo "docker.io/library/$1"; else echo "docker.io/$1"; fi
+}
+
 validate_compose() {
   info "Checking $COMPOSE_FILE for Quadlet requirements"
   local problems=()
-  local svc build image tags ref refs
+  local svc build image tags ref refs context dockerfile
   # Unit separator, not tab: read would merge empty tab-separated fields.
-  while IFS=$'\x1f' read -r svc build image tags; do
+  while IFS=$'\x1f' read -r svc build image tags context dockerfile; do
     if [[ "$build" == "true" ]]; then
       if [[ -n "$image" ]]; then
         problems+=(
@@ -202,10 +214,40 @@ validate_compose() {
           ""
         )
       fi
+      if [[ "$build" != "true" ]] && is_short_name "$ref"; then
+        problems+=(
+          "Service '$svc' uses the short image name '$ref'."
+          "  Podman refuses short names unless the host configures search registries, which"
+          "  Debian and Ubuntu do not. Fix: in $COMPOSE_FILE, use the full name, e.g."
+          "      image: $(qualify "$ref")"
+          ""
+        )
+      fi
     done
+    if [[ "$build" == "true" && -f "${context:-.}/$dockerfile" ]]; then
+      local line base stages=" " w
+      while read -r line; do
+        read -ra w <<<"$line"           # FROM [--platform=...] image [AS name]
+        w=("${w[@]:1}")
+        [[ "${w[0]:-}" == --* ]] && w=("${w[@]:1}")
+        base="${w[0]:-}"
+        [[ "${w[1]:-}" =~ ^[Aa][Ss]$ && -n "${w[2]:-}" ]] && stages+="${w[2],,} "
+        [[ -z "$base" || "$base" == scratch || "$stages" == *" ${base,,} "* || "$base" == *'$'* ]] && continue
+        if is_short_name "$base"; then
+          problems+=(
+            "Service '$svc' builds from the short image name '$base' (${context}/${dockerfile})."
+            "  Podman refuses short names unless the host configures search registries, which"
+            "  Debian and Ubuntu do not. Fix: in ${context}/${dockerfile}, use the full name:"
+            "      FROM $(qualify "$base")"
+            ""
+          )
+        fi
+      done < <(grep -iE '^[[:space:]]*FROM[[:space:]]' "${context:-.}/$dockerfile")
+    fi
   done < <(jq -r '.services | to_entries[] |
       [.key, (.value.build != null | tostring), (.value.image // ""),
-       ((.value.build.tags // []) | join(","))] | join("\u001f")' "$WORK/resolved.json")
+       ((.value.build.tags // []) | join(",")),
+       (.value.build.context // ""), (.value.build.dockerfile // "Dockerfile")] | join("\u001f")' "$WORK/resolved.json")
 
   if ((${#problems[@]})); then
     die "$COMPOSE_FILE cannot be converted yet:" "" "${problems[@]}" \
