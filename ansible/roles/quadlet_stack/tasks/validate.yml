@@ -25,5 +25,5 @@
       Quadlet rejected the units. Nothing was changed on {{ inventory_hostname }}.
       {{ __quadlet_stack_dryrun.stderr }}
       Usually a Podman version difference: compare PODMAN_TARGET in scripts/quadlet.sh with
-      this host's Podman ({{ (__quadlet_stack_podman.stdout | from_json).Client.Version }}), regenerate, and push.
+      this host's Podman ({{ __quadlet_stack_podman_version }}), regenerate, and push.
     quiet: true

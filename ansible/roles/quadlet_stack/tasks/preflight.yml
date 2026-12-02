@@ -5,16 +5,27 @@
   changed_when: false
   failed_when: false
 
+- name: Note the Podman version
+  ansible.builtin.set_fact:
+    __quadlet_stack_podman_version: "{{ (__quadlet_stack_podman.stdout | from_json).Client.Version }}"
+  when: __quadlet_stack_podman.rc == 0
+
+- name: Require Podman to run
+  ansible.builtin.assert:
+    that: __quadlet_stack_podman.rc == 0
+    fail_msg: >-
+      'podman version' failed for {{ ansible_facts.user_id }} on {{ inventory_hostname }}:
+      {{ __quadlet_stack_podman.stderr | default(__quadlet_stack_podman.msg | default('')) | trim }}
+      Install Podman {{ quadlet_stack_min_podman }} or newer; for rootless use, also check that the user
+      has entries in /etc/subuid and /etc/subgid.
+    quiet: true
+
 - name: Require a recent enough Podman | {{ quadlet_stack_min_podman }}
   ansible.builtin.assert:
-    that:
-      - __quadlet_stack_podman.rc == 0
-      - (__quadlet_stack_podman.stdout | from_json).Client.Version is version(quadlet_stack_min_podman, '>=')
+    that: __quadlet_stack_podman_version is version(quadlet_stack_min_podman, '>=')
     fail_msg: >-
-      {{ (__quadlet_stack_podman.rc != 0)
-         | ternary('Podman is not installed or does not run (' ~ (__quadlet_stack_podman.stderr | default('') | trim) ~ ').',
-                   'Podman ' ~ ((__quadlet_stack_podman.stdout | from_json).Client.Version | default('?')) ~ ' is too old.') }}
-      The units need Podman {{ quadlet_stack_min_podman }} or newer (.build units). Install or upgrade Podman on {{ inventory_hostname }}.
+      Podman {{ __quadlet_stack_podman_version }} is too old; the units need {{ quadlet_stack_min_podman }}
+      or newer (.build units). Upgrade Podman on {{ inventory_hostname }}.
     quiet: true
 
 - name: Find the Quadlet generator
