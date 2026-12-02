@@ -1,0 +1,22 @@
+name: Quadlet sync
+
+# Fails when quadlet/ does not match what scripts/quadlet.sh generates from
+# docker-compose.yml. Fix locally with:  scripts/quadlet.sh generate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install pinned podlet
+        run: scripts/quadlet.sh install-podlet
+      - name: Check quadlet/ is in sync with docker-compose.yml
+        run: scripts/quadlet.sh check
