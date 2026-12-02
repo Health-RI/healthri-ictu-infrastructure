@@ -1,4 +1,13 @@
 ---
+# Rootless Podman fails ("stat ~/.config: no such file") for a user without
+# ~/.config, e.g. a freshly created service user.
+- name: Create the user's Quadlet directory
+  ansible.builtin.file:
+    path: "{{ __quadlet_stack_unit_dir | dirname }}"
+    state: directory
+    mode: "0755"
+  when: __quadlet_stack_rootless
+
 - name: Read the Podman version
   ansible.builtin.command: podman version --format json
   register: __quadlet_stack_podman
