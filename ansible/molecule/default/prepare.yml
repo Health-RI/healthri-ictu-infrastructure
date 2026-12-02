@@ -26,7 +26,8 @@
         - /etc/subuid
         - /etc/subgid
 
-    - name: Give the stack user its container storage volume
+    # Docker creates /home/stack (root-owned) for the storage volume before the user exists.
+    - name: Give the stack user its home and container storage volume
       ansible.builtin.file:
         path: "{{ item }}"
         state: directory
@@ -34,6 +35,7 @@
         group: stack
         mode: "0755"
       loop:
+        - /home/stack
         - /home/stack/.local
         - /home/stack/.local/share
         - /home/stack/.local/share/containers
