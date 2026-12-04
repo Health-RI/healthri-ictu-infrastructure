@@ -1,0 +1,18 @@
+---
+galaxy_info:
+  role_name: stack_secrets
+  namespace: healthri
+  author: Health-RI
+  description: Places secret files (keystores, certificates) from Ansible Vault on a deploy host, outside the git checkout.
+  license: proprietary
+  min_ansible_version: "2.16"
+  platforms:
+    - name: Ubuntu
+      versions: [all]
+    - name: Debian
+      versions: [all]
+    - name: EL
+      versions: [all]
+    - name: Fedora
+      versions: [all]
+dependencies: []

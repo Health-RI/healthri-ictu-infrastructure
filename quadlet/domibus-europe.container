@@ -14,3 +14,4 @@ Network=cross-country-nw.network:
 Network=domibus-europe-nw.network:
 PublishPort=18080:8080/tcp
 Volume=./config/domibus/domibus-europe:/data/tomcat/conf/domibus
+Volume=/var/lib/stack-secrets/domibus-europe/keystores:/data/tomcat/conf/domibus/keystores:ro

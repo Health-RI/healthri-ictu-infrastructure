@@ -710,6 +710,8 @@ services:
       - "18080:8080"
     volumes:
       - ./config/domibus/domibus-europe:/data/tomcat/conf/domibus
+      # Keystores and passwords are secrets: placed outside the checkout by playbooks/secrets.yml.
+      - ${DOMIBUS_EUROPE_KEYSTORES:-/var/lib/stack-secrets/domibus-europe/keystores}:/data/tomcat/conf/domibus/keystores:ro
     depends_on:
       - domibus-europe-mysql
     networks:
@@ -757,6 +759,8 @@ services:
       - "28080:8080"
     volumes:
       - ./config/domibus/domibus-national:/data/tomcat/conf/domibus
+      # Keystores and passwords are secrets: placed outside the checkout by playbooks/secrets.yml.
+      - ${DOMIBUS_NATIONAL_KEYSTORES:-/var/lib/stack-secrets/domibus-national/keystores}:/data/tomcat/conf/domibus/keystores:ro
     depends_on:
       - domibus-national-mysql
     networks:

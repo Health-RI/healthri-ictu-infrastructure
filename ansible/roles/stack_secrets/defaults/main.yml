@@ -1,0 +1,16 @@
+---
+# Directory for the secret files, outside the git checkout. Created with mode 0700.
+stack_secrets_dir: /var/lib/stack-secrets
+
+# Owner of the directory and the files: the user that runs the containers
+# (the rootless "stack" user), or root for a system-wide deployment.
+stack_secrets_owner: "{{ quadlet_stack_user | default('root') }}"
+stack_secrets_group: "{{ stack_secrets_owner }}"
+
+# The files to place. Each item has:
+#   path:     relative to stack_secrets_dir (subdirectories are created)
+#   src:      file on the control node; an Ansible Vault file is decrypted
+#   content:  or the content itself (e.g. a vault variable); not both with src
+#   mode:     optional, default "0400"
+#   binary:   optional, set true when content is base64 of a binary file
+stack_secrets_files: []

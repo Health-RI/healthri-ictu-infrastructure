@@ -1,0 +1,63 @@
+---
+- name: Check the secret file definitions
+  ansible.builtin.assert:
+    that:
+      - item.path is defined
+      - item.path is not match('^/')
+      - "'..' not in item.path.split('/')"
+      - (item.src is defined) != (item.content is defined)
+    fail_msg: >-
+      Each stack_secrets_files item needs a relative 'path' (no '..') and exactly one
+      of 'src' or 'content'.
+    quiet: true
+  loop: "{{ stack_secrets_files }}"
+  loop_control:
+    label: "{{ item.path | default('?') }}"
+
+# ansible.builtin.file only sets the owner on the last directory it creates, so
+# list every directory between stack_secrets_dir and the files.
+- name: Work out the directories
+  ansible.builtin.set_fact:
+    __stack_secrets_dirs: >-
+      {%- set ns = namespace(dirs=[stack_secrets_dir]) -%}
+      {%- for f in stack_secrets_files -%}
+      {%- set parts = f.path.split('/')[:-1] -%}
+      {%- for i in range(1, parts | length + 1) -%}
+      {%- set ns.dirs = ns.dirs + [stack_secrets_dir ~ '/' ~ (parts[:i] | join('/'))] -%}
+      {%- endfor -%}
+      {%- endfor -%}
+      {{ ns.dirs | unique | sort | to_json }}
+
+- name: Create the directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ stack_secrets_owner }}"
+    group: "{{ stack_secrets_group }}"
+    mode: "0700"
+  loop: "{{ __stack_secrets_dirs | from_json }}"
+
+# no_log: the content of these files is secret.
+- name: Place the secret files from the control node
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ stack_secrets_dir }}/{{ item.path }}"
+    owner: "{{ stack_secrets_owner }}"
+    group: "{{ stack_secrets_group }}"
+    mode: "{{ item.mode | default('0400') }}"
+  loop: "{{ stack_secrets_files | selectattr('src', 'defined') | list }}"
+  loop_control:
+    label: "{{ item.path }}"
+  no_log: true
+
+- name: Place the secret files given as content
+  ansible.builtin.copy:
+    content: "{{ (item.content | b64decode) if (item.binary | default(false)) else item.content }}"
+    dest: "{{ stack_secrets_dir }}/{{ item.path }}"
+    owner: "{{ stack_secrets_owner }}"
+    group: "{{ stack_secrets_group }}"
+    mode: "{{ item.mode | default('0400') }}"
+  loop: "{{ stack_secrets_files | selectattr('content', 'defined') | list }}"
+  loop_control:
+    label: "{{ item.path }}"
+  no_log: true

@@ -14,3 +14,7 @@ quadlet_hosts:
       forgejo_runner_uuid: 00000000-0000-0000-0000-000000000000
       forgejo_runner_token: "{{ vault_forgejo_runner_token }}"
       forgejo_runner_binary: /path/on/control/node/forgejo-runner
+      # Secret files (playbooks/secrets.yml); see roles/stack_secrets/README.md.
+      stack_secrets_files:
+        - path: domibus-europe/keystores/gateway_keystore.jks
+          src: /path/on/control/node/domibus-europe/gateway_keystore.jks   # ansible-vault encrypt it
