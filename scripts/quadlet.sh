@@ -209,10 +209,9 @@ resolve_compose() {
   #  - the implicit "default" network with "name: <project>_default". It becomes
   #    a network called after the project (<project>.network), so services can
   #    still reach each other by name.
-  #  - services with build: get build.tags, because podlet reads the image name
-  #    from there and rejects image: next to build:. The tag is the service's
-  #    image: (made fully qualified with localhost/ when it has no registry), or
-  #    localhost/<service>:main when there is none. The image: key is dropped.
+  #  - build: is dropped. Hosts only pull images, never build them. A service
+  #    with only build: (no image:) is recorded in build-only.txt, and
+  #    validate_compose reports it.
   #  - depends_on conditions become a plain list (podlet cannot convert
   #    conditions); the conditions are kept in deps.tsv and applied to the
   #    generated units in run_podlet.
@@ -222,26 +221,27 @@ resolve_compose() {
   #  - the "name: <project>_<network>" that Compose adds to every network and volume.
   # Also drop null/empty fields that only appear in the JSON output.
   # (JSON is valid YAML, so podlet reads the result directly.)
+  # 'docker compose config' invents an image: name for build-only services, so
+  # read the source file: a service key (2 spaces) with build: but no image: (4 spaces).
+  awk '
+    /^services:/ { in_s = 1; next }
+    /^[^ #]/ { in_s = 0 }
+    !in_s { next }
+    /^  [A-Za-z0-9_.-]+:[ ]*(#.*)?$/ { flush(); svc = $1; sub(/:$/, "", svc); b = 0; i = 0; next }
+    /^    build:/ { b = 1 }
+    /^    image:/ { i = 1 }
+    function flush() { if (svc != "" && b && !i) print svc }
+    END { flush() }' "$COMPOSE_FILE" >"$WORK/build-only.txt"
   jq -r '.services | to_entries[] | .key as $s
       | (.value.depends_on // {}) | if type == "object" then to_entries[] | [$s, .key, (.value.condition // "service_started")] | @tsv else empty end' \
     "$WORK/raw.json" >"$WORK/deps.tsv"
-  jq '
-    def qualify:
-      ((split("/")[0]) as $first
-       | if contains("/") and ($first | (contains(".") or contains(":") or . == "localhost"))
-         then . else "localhost/" + . end);
+  jq --rawfile b "$WORK/build-only.txt" '
     .services |= map_values(with_entries(select(.value != null)))
     | .services |= map_values(if (.depends_on? | type) == "object" then .depends_on |= keys else . end)
     | .services |= map_values(del(.profiles))
-    | .services |= with_entries(
-        .key as $svc
-        | if .value.build != null then
-            .value.build.tags = (
-              if ((.value.build.tags // []) | length) > 0 then .value.build.tags
-              elif .value.image != null then [.value.image | qualify]
-              else ["localhost/" + $svc + ":main"] end)
-            | del(.value.image)
-          else . end)
+    | ($b | split("\n")) as $bo
+    | .services |= with_entries(if .value.build != null and (.key as $k | $bo | index($k)) != null
+                                then .value |= del(.build, .image) else .value |= del(.build) end)
     | .networks |= map_values(if .ipam == {} then del(.ipam) else . end)
     | (.services[]?.ports[]? | select(.mode == "ingress")) |= del(.mode)
     | .name as $p
@@ -326,12 +326,12 @@ normalize_images() {
       fi
     fi
     [[ "$q" == "$ref" ]] || printf '%s\t%s\n' "$ref" "$q" >>"$WORK/image-map.tsv"
-  done < <(jq -r '.services[] | select(.build == null and .image != null) | .image
+  done < <(jq -r '.services[] | select(.image != null) | .image
       | select(contains("@sha256:") | not)' "$WORK/resolved.json" | sort -u)
   if [[ -s "$WORK/image-map.tsv" ]]; then
     jq --rawfile m "$WORK/image-map.tsv" '
       ($m | split("\n") | map(select(. != "") | split("\t") | {(.[0]): .[1]}) | add) as $map
-      | .services |= map_values(if .build == null and .image != null and $map[.image] != null
+      | .services |= map_values(if .image != null and $map[.image] != null
                                 then .image = $map[.image] else . end)' \
       "$WORK/resolved.json" >"$WORK/resolved.new" && mv "$WORK/resolved.new" "$WORK/resolved.json"
     while IFS=$'\t' read -r ref q; do info "Image $ref -> $q (generated units only)"; done <"$WORK/image-map.tsv"
@@ -361,97 +361,47 @@ qualify() {
 validate_compose() {
   info "Checking $COMPOSE_FILE for Quadlet requirements"
   local problems=()
-  local svc build image tags ref refs context dockerfile
+  local svc image ref
   # Unit separator, not tab: read would merge empty tab-separated fields.
-  while IFS=$'\x1f' read -r svc build image tags context dockerfile; do
-    if [[ "$build" == "true" ]]; then
-      if [[ -n "$image" ]]; then
-        problems+=(
-          "Service '$svc' sets both 'image:' and 'build:'. podlet rejects that combination."
-          "  Fix: in $COMPOSE_FILE, remove  image: $image  from services.$svc and put the"
-          "  name under the build section instead:"
-          "      build:"
-          "        context: <your build context>"
-          "        tags:"
-          "          - $image"
-          ""
-        )
-        continue
-      fi
-      if [[ -z "$tags" ]]; then
-        problems+=(
-          "Service '$svc' has a 'build:' section without 'tags:'."
-          "  Quadlet needs a name for the image it builds, and podlet reads it from build.tags."
-          "  Fix: in $COMPOSE_FILE, change services.$svc.build to the long form, e.g.:"
-          "      build:"
-          "        context: <your build context, e.g. ./frontend>"
-          "        tags:"
-          "          - localhost/$svc:main"
-          "  (Do not use 'image:' for this; podlet rejects 'image:' together with 'build:'.)"
-          ""
-        )
-        continue
-      fi
-      refs="$tags"
-    elif [[ -n "$image" ]]; then
-      refs="$image"
-    else
-      problems+=("Service '$svc' has neither 'image:' nor 'build:'." "")
+  while read -r svc; do
+    problems+=(
+      "Service '$svc' has 'build:' but no 'image:'. This repository only pulls images; it never builds."
+      "  Fix: in $COMPOSE_FILE, give services.$svc an 'image:' with a pinned version from a"
+      "  registry, e.g.  image: <registry>/<name>:<version>  (any 'build:' next to it is ignored)."
+      ""
+    )
+  done <"$WORK/build-only.txt"
+  while IFS=$'\x1f' read -r svc image; do
+    if [[ -z "$image" ]]; then
+      [[ -s "$WORK/build-only.txt" ]] && grep -qxF "$svc" "$WORK/build-only.txt" && continue
+      problems+=("Service '$svc' has no 'image:'." "")
       continue
     fi
-    local where="image: $refs"
-    [[ "$build" == "true" ]] && where="build.tags"
-    for ref in ${refs//,/ }; do
-      [[ "$ref" == *@sha256:* ]] && continue
-      # Images built here are never pulled, so an unpinned tag is harmless.
-      [[ "$build" == "true" ]] && continue
-      if [[ "${ref##*/}" != *:* ]]; then
-        problems+=(
-          "Service '$svc' uses image '$ref' without a tag (that means :latest)."
-          "  Fix: in $COMPOSE_FILE ($where), pin it, e.g.  $ref:<version>"
-          ""
-        )
-      elif [[ "$ref" == *:latest ]]; then
-        problems+=(
-          "Service '$svc' uses image '$ref'. This repository never uses :latest."
-          "  Fix: in $COMPOSE_FILE ($where), replace ':latest' with a fixed version."
-          ""
-        )
-      fi
-      if [[ "$build" != "true" ]] && is_short_name "$ref"; then
-        problems+=(
-          "Service '$svc' uses the short image name '$ref'."
-          "  Podman refuses short names unless the host configures search registries, which"
-          "  Debian and Ubuntu do not. Fix: in $COMPOSE_FILE, use the full name, e.g."
-          "      image: $(qualify "$ref")"
-          ""
-        )
-      fi
-    done
-    if [[ "$build" == "true" && -f "${context:-.}/$dockerfile" ]]; then
-      local line base stages=" " w
-      while read -r line; do
-        read -ra w <<<"$line"           # FROM [--platform=...] image [AS name]
-        w=("${w[@]:1}")
-        [[ "${w[0]:-}" == --* ]] && w=("${w[@]:1}")
-        base="${w[0]:-}"
-        [[ "${w[1]:-}" =~ ^[Aa][Ss]$ && -n "${w[2]:-}" ]] && stages+="${w[2],,} "
-        [[ -z "$base" || "$base" == scratch || "$stages" == *" ${base,,} "* || "$base" == *'$'* ]] && continue
-        if is_short_name "$base"; then
-          problems+=(
-            "Service '$svc' builds from the short image name '$base' (${context}/${dockerfile})."
-            "  Podman refuses short names unless the host configures search registries, which"
-            "  Debian and Ubuntu do not. Fix: in ${context}/${dockerfile}, use the full name:"
-            "      FROM $(qualify "$base")"
-            ""
-          )
-        fi
-      done < <(grep -iE '^[[:space:]]*FROM[[:space:]]' "${context:-.}/$dockerfile")
+    ref="$image"
+    [[ "$ref" == *@sha256:* ]] && continue
+    if [[ "${ref##*/}" != *:* ]]; then
+      problems+=(
+        "Service '$svc' uses image '$ref' without a tag (that means :latest)."
+        "  Fix: in $COMPOSE_FILE (image: $ref), pin it, e.g.  $ref:<version>"
+        ""
+      )
+    elif [[ "$ref" == *:latest ]]; then
+      problems+=(
+        "Service '$svc' uses image '$ref'. This repository never uses :latest."
+        "  Fix: in $COMPOSE_FILE (image: $ref), replace ':latest' with a fixed version."
+        ""
+      )
     fi
-  done < <(jq -r '.services | to_entries[] |
-      [.key, (.value.build != null | tostring), (.value.image // ""),
-       ((.value.build.tags // []) | join(",")),
-       (.value.build.context // ""), (.value.build.dockerfile // "Dockerfile")] | join("\u001f")' "$WORK/resolved.json")
+    if is_short_name "$ref"; then
+      problems+=(
+        "Service '$svc' uses the short image name '$ref'."
+        "  Podman refuses short names unless the host configures search registries, which"
+        "  Debian and Ubuntu do not. Fix: in $COMPOSE_FILE, use the full name, e.g."
+        "      image: $(qualify "$ref")"
+        ""
+      )
+    fi
+  done < <(jq -r '.services | to_entries[] | [.key, (.value.image // "")] | join("\u001f")' "$WORK/resolved.json")
 
   if ((${#problems[@]})); then
     die "$COMPOSE_FILE cannot be converted yet:" "" "${problems[@]}" \
@@ -464,9 +414,6 @@ validate_compose() {
 podlet_hints() {
   local out net
   out="$(sed 's/\x1b\[[0-9;]*m//g' "$WORK/podlet.out")"
-  if grep -q '`image` and `build` cannot both be set' <<<"$out"; then
-    echo "HINT: remove 'image:' from the service and list the name under build.tags instead." >&2
-  fi
   if grep -q 'could not convert port to short syntax' <<<"$out"; then
     echo "HINT: write the port in short syntax in $COMPOSE_FILE, e.g.  - \"8080:80\"" >&2
     echo "      (no 'mode:', 'app_protocol:' or 'name:' fields; those have no Quadlet equivalent)." >&2

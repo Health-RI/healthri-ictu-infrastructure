@@ -9,7 +9,7 @@ After=mongodb.service
 [Container]
 ContainerName=hdeu-hub-store
 Environment=HTTP_PORT=8080 "JAVA_OPTS=-Xms300m -Xmx1g -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5009" MONGO_DB=fileuploaderdb MONGO_DB_URI=mongodb://mongoAdmin:mongoSecret123!@mongodb:27017,mongodb-secondary:27018/?replicaSet=rs0&authSource=admin&readPreference=secondaryPreferred PIVEAU_STORE_API_KEY=0e3296cb-5106-4d77-9e9d-25ef9b6eac71 STORAGE_BACKEND=FS
-Image=hdeu-hub-store.build
+Image=ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-store:sha-16ae4fd
 LogOpt=max-size=50m
 Network=data-upload-repo-nw.network:
 Network=mongo-nw.network:

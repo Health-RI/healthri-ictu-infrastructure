@@ -9,7 +9,7 @@ After=domibus-national.service mongodb.service
 [Container]
 ContainerName=national-dispatcher-1
 Environment=CORS_ALLOWED_ORIGINS=* CREATE_MESSAGE_SCHEDULER_ENABLE=1 CREATE_MESSAGE_SCHEDULER_INTERVAL=6000 DISPATCHER_MAX_RETRIES=10 DISPATCHER_NAT_PASS=Healthdata123456 DISPATCHER_NAT_USERNAME=nat_user DOMIBUS_CENTRAL_NAME=europe_ap DOMIBUS_NATIONAL_NAME=greece_ap DOMIBUS_NATIONAL_PASSWORD=Healthdata123456! DOMIBUS_NATIONAL_USERNAME=gre_user HTTP_PORT=5100 ITB_VALIDATOR_ENDPOINT=https://health-data-itb-rdf-validator.acceptance.data.health.europa.eu/shacl/ehds/api/validate "JAVA_OPTS=-Xms300m -Xmx1g -agentlib:jdwp=transport=dt_socket,address=*:5005,suspend=n,server=y" MONGO_DB=nationalDispatcherDb MONGO_DB_URI=mongodb://mongoAdmin:mongoSecret123!@mongodb:27017,mongodb-secondary:27018/?replicaSet=rs0&authSource=admin&readPreference=secondaryPreferred NATIONAL_DISPATCHER_API_KEY=c0107b96-78a1-408e-b05f-a65eb3a3d0a8 NATIONAL_DISPATCHER_BACKEND=http://0.0.0.0:6104/backend OUTGOING_APPLICATION_ACTIVITIES_SCHEDULER_ENABLE=1 OUTGOING_APPLICATION_ACTIVITIES_SCHEDULER_INTERVAL=60000 STATUS_SYNC_SCHEDULER_ENABLE=1 STATUS_SYNC_SCHEDULER_INTERVAL=5900 WSDL_LOCATION=http://domibus-national-tomcati1-1:8080/domibus/services/wsplugin?wsdl
-Image=hdeu-national-dispatcher.build
+Image=ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-national-dispatcher:sha-16ae4fd
 LogOpt=max-size=50m
 Network=cross-country-nw.network:
 Network=mongo-nw.network:
