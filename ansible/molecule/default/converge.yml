@@ -1,5 +1,0 @@
----
-- name: Converge
-  ansible.builtin.import_playbook: ../../playbooks/deploy.yml
-  vars:
-    quadlet_stack_hosts: all

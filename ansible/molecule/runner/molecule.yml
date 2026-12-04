@@ -6,13 +6,13 @@
 dependency:
   name: galaxy
   options:
-    requirements-file: ${MOLECULE_SCENARIO_DIRECTORY}/../default/requirements.yml
+    requirements-file: ${MOLECULE_SCENARIO_DIRECTORY}/../shared/requirements.yml
 driver:
   name: docker
 platforms:
   - name: runner-host
     image: quadlet-test:ubuntu-26.04
-    dockerfile: ../default/Dockerfile
+    dockerfile: ../shared/Dockerfile
     pre_build_image: false
     command: /sbin/init
     privileged: true

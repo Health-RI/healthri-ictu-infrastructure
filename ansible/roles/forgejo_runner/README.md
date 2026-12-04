@@ -56,6 +56,6 @@ The host executor has no isolation: every workflow of this repository that targe
 | What | Command (on the host) |
 | --- | --- |
 | Runner logs | `journalctl -u forgejo-runner-quadlet.service -f` |
-| Stack status | `sudo -u stack XDG_RUNTIME_DIR=/run/user/$(id -u stack) systemctl --user status hello.service` |
-| Stack logs | `sudo -u stack XDG_RUNTIME_DIR=/run/user/$(id -u stack) journalctl --user -u hello.service` |
+| Stack status | `sudo -u stack XDG_RUNTIME_DIR=/run/user/$(id -u stack) systemctl --user status <unit>.service` |
+| Stack logs | `sudo -u stack XDG_RUNTIME_DIR=/run/user/$(id -u stack) journalctl --user -u <unit>.service` |
 | Last deployment | `cat ~stack/.local/state/healthri-ictu-infrastructure/deployed.json` |
