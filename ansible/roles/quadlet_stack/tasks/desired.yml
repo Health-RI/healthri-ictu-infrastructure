@@ -34,7 +34,7 @@
            item: __quadlet_stack_desired[item]
                  | regex_replace('(?m)^Volume=\./', 'Volume=' ~ (quadlet_stack_src | regex_replace('/+$', '')) ~ '/')
          }) }}
-  loop: "{{ __quadlet_stack_desired.keys() | select('match', '^[^/]+\.container$') | sort }}"
+  loop: "{{ __quadlet_stack_desired.keys() | select('match', '^[^/]+[.]container$') | sort }}"
 
 - name: List the units
   ansible.builtin.set_fact:
