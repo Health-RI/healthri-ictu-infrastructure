@@ -6,6 +6,7 @@ Container stacks for Health-RI services. You write them in Docker Compose; the h
 
 ```
 docker-compose.yml    # the source of truth
+config/               # files bind-mounted into the containers (copied from healthdata-eu-catalogue-poc)
 quadlet/              # Podman Quadlet units GENERATED from docker-compose.yml, plus hand-written drop-ins (*.d/)
 scripts/quadlet.sh    # generates and checks quadlet/ and .env.example
 ansible/              # Ansible roles + playbooks (deploy the stack, set up the runner), with Molecule tests
@@ -40,6 +41,7 @@ The script stops with explicit instructions when the Compose file cannot be conv
 
 - a service with `build:` but no `image:` (hosts never build, so it needs an image to pull);
 - an untagged or `:latest` image;
+- a bind mount whose source is outside the repository or not committed in it (hosts mount `./config/...` from their checkout);
 - a short image name such as `nginx:1` in `docker-compose.yml` (Podman on Debian/Ubuntu only accepts full names such as `docker.io/library/nginx:1`);
 - a Compose option that podlet cannot convert to Quadlet.
 
