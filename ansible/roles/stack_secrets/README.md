@@ -28,6 +28,10 @@ stack_secrets_files:
     content: "{{ lookup('ansible.builtin.template', 'domibus-europe.properties.j2') }}"
 ```
 
+### Domibus passwords
+
+The keystore passwords are not in the committed `domibus.properties`. Place them as an environment file next to the keystores (an item with `content:`, as in `inventory/hosts.example.yml`). The drop-ins `quadlet/domibus-europe.container.d/10-secrets.conf` and `quadlet/domibus-national.container.d/10-secrets.conf` load `/var/lib/stack-secrets/domibus-<name>/domibus.env` with `EnvironmentFile=`; the lines are property names, such as `domibus.security.keystore.password=...`. If you change `stack_secrets_dir`, change the drop-ins too. The unit does not start until the file exists.
+
 Encrypt a file: `ansible-vault encrypt gateway_keystore.jks`. Never commit the unencrypted file.
 
 ## Variables

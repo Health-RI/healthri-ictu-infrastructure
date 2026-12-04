@@ -18,3 +18,9 @@ quadlet_hosts:
       stack_secrets_files:
         - path: domibus-europe/keystores/gateway_keystore.jks
           src: /path/on/control/node/domibus-europe/gateway_keystore.jks   # ansible-vault encrypt it
+        # Domibus passwords as environment variables (read by quadlet/domibus-*.container.d/10-secrets.conf):
+        - path: domibus-europe/domibus.env
+          content: |
+            domibus.security.keystore.password={{ vault_domibus_europe_keystore_password }}
+            domibus.security.key.private.password={{ vault_domibus_europe_key_password }}
+            domibus.security.truststore.password={{ vault_domibus_europe_truststore_password }}
