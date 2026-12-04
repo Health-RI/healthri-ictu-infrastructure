@@ -20,6 +20,7 @@ ansible/              # Ansible roles + playbooks (deploy the stack, set up the 
 
    ```bash
    scripts/quadlet.sh install-podlet   # once; downloads the pinned podlet into .tools/
+   scripts/quadlet.sh install-compose  # once; downloads the pinned docker-compose into .tools/ (Linux x86_64; elsewhere install the pinned version yourself)
    scripts/quadlet.sh generate
    ```
 

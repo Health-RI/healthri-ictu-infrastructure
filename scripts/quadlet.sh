@@ -5,6 +5,7 @@
 #   scripts/quadlet.sh generate        rewrite .env.example and quadlet/ from docker-compose.yml
 #   scripts/quadlet.sh check           fail if either is out of date (used by CI)
 #   scripts/quadlet.sh install-podlet  download the pinned podlet into .tools/
+#   scripts/quadlet.sh install-compose download the pinned docker-compose into .tools/
 #
 # docker-compose.yml is the only source of truth. .env.example lists every
 # ${VARIABLE} that docker-compose.yml uses, with the default given there
@@ -17,6 +18,12 @@ set -euo pipefail
 PODLET_VERSION="0.3.2"
 PODLET_ASSET="podlet-x86_64-unknown-linux-gnu.tar.xz"
 PODLET_SHA256="d28975df717ce20374a6dc4176670ce6faf8dcb3ab4af761a39fdd2f863d03f6"
+# docker-compose only resolves ${VARS} and normalizes the file, but its output
+# differs between versions (e.g. newer ones add options podlet rejects), so the
+# version is pinned like podlet's.
+COMPOSE_VERSION="5.4.0"
+COMPOSE_ASSET="docker-compose-linux-x86_64"
+COMPOSE_SHA256="837fd1d35bf6a494f41b5b5988269a7be79de337cf1a1a6ff0e45ab51bb4e9be"
 # Oldest Podman version on the Quadlet hosts. .build units need 5.2 or newer.
 PODMAN_TARGET="5.2"
 
@@ -70,7 +77,52 @@ install_podlet() {
   info "Installed $TOOLS_DIR/podlet"
 }
 
+install_compose() {
+  if [[ "$(uname -s)-$(uname -m)" != "Linux-x86_64" ]]; then
+    die "install-compose only supports Linux x86_64." \
+      "On other platforms, install Docker Compose $COMPOSE_VERSION yourself from" \
+      "    https://github.com/docker/compose/releases/tag/v$COMPOSE_VERSION" \
+      "then put it on your PATH as 'docker-compose' (or as the 'docker compose' plugin)," \
+      "or point to it with COMPOSE=/path/to/docker-compose."
+  fi
+  local url="https://github.com/docker/compose/releases/download/v$COMPOSE_VERSION/$COMPOSE_ASSET"
+  info "Downloading docker-compose $COMPOSE_VERSION"
+  curl -sSfL -o "$WORK/$COMPOSE_ASSET" "$url" \
+    || die "Could not download $url" "Check your network or install Docker Compose $COMPOSE_VERSION manually."
+  echo "$COMPOSE_SHA256  $WORK/$COMPOSE_ASSET" | sha256sum -c --quiet - \
+    || die "Checksum mismatch for $COMPOSE_ASSET." \
+      "Expected $COMPOSE_SHA256 (from the official .sha256 file of release v$COMPOSE_VERSION)." \
+      "If you upgraded COMPOSE_VERSION, also update COMPOSE_SHA256 in $0."
+  mkdir -p "$TOOLS_DIR"
+  install -m 0755 "$WORK/$COMPOSE_ASSET" "$TOOLS_DIR/docker-compose"
+  info "Installed $TOOLS_DIR/docker-compose"
+}
+
 # --- Prerequisites ----------------------------------------------------------
+find_compose() {
+  COMPOSE_BIN=()
+  if [[ -n "${COMPOSE:-}" ]]; then
+    COMPOSE_BIN=("$COMPOSE")
+  elif [[ -x "$TOOLS_DIR/docker-compose" ]]; then
+    COMPOSE_BIN=("$TOOLS_DIR/docker-compose")
+  elif command -v docker-compose >/dev/null 2>&1; then
+    COMPOSE_BIN=(docker-compose)
+  elif docker compose version >/dev/null 2>&1; then
+    COMPOSE_BIN=(docker compose)
+  else
+    die "Docker Compose is not available." \
+      "It is only used to resolve variables (no Docker daemon needed)." \
+      "Run:  scripts/quadlet.sh install-compose" \
+      "or install Docker Compose $COMPOSE_VERSION yourself and set COMPOSE=/path/to/docker-compose."
+  fi
+  local v
+  v="$("${COMPOSE_BIN[@]}" version --short 2>/dev/null || true)"
+  v="${v#v}"
+  [[ "$v" == "$COMPOSE_VERSION" ]] || die "Found Docker Compose ${v:-<unknown>} (${COMPOSE_BIN[*]}), but this repository pins $COMPOSE_VERSION." \
+    "Different Compose versions resolve the file differently, so CI would report drift." \
+    "Run:  scripts/quadlet.sh install-compose   (Linux x86_64; elsewhere install $COMPOSE_VERSION yourself)" \
+    "To upgrade on purpose, change COMPOSE_VERSION and COMPOSE_SHA256 in $0 and regenerate."
+}
 find_podlet() {
   local p="${PODLET:-}"
   [[ -z "$p" && -x "$TOOLS_DIR/podlet" ]] && p="$TOOLS_DIR/podlet"
@@ -88,9 +140,7 @@ find_podlet() {
 }
 
 check_prereqs() {
-  docker compose version >/dev/null 2>&1 || die "'docker compose' is not available." \
-    "It is only used to resolve variables (no Docker daemon needed)." \
-    "Install the Docker Compose v2 plugin: https://docs.docker.com/compose/install/linux/"
+  find_compose
   command -v jq >/dev/null || die "jq is not installed." "Install it, e.g.:  sudo apt-get install jq"
   [[ -f "$COMPOSE_FILE" ]] || die "$COMPOSE_FILE not found in $REPO_ROOT."
   find_podlet
@@ -148,7 +198,7 @@ generate_env() {
 resolve_compose() {
   info "Resolving $COMPOSE_FILE with the derived variables"
   if ! env -i PATH="$PATH" HOME="$HOME" \
-    docker compose -f "$COMPOSE_FILE" --profile '*' --env-file "$WORK/env.example" \
+    "${COMPOSE_BIN[@]}" -f "$COMPOSE_FILE" --profile '*' --env-file "$WORK/env.example" \
     config --no-path-resolution --format json >"$WORK/raw.json" 2>"$WORK/compose.err"; then
     cat "$WORK/compose.err" >&2
     die "docker compose could not parse $COMPOSE_FILE (see message above)." \
@@ -465,12 +515,41 @@ apply_dependency_conditions() {
   done <"$WORK/deps.tsv"
 }
 
+# podlet stops at the first error. Convert every service on its own and print
+# all errors, grouped by cause, so one run shows everything that needs fixing.
+report_podlet_errors() {
+  local svc msg
+  : >"$WORK/podlet-errors.tsv"
+  mkdir -p "$WORK/one-out"
+  while IFS= read -r svc; do
+    jq --arg s "$svc" '.services |= with_entries(select(.key == $s))
+        | .services[$s] |= (del(.depends_on))' "$WORK/resolved.json" >"$WORK/one.json"
+    rm -rf "${WORK:?}/one-out"/*
+    if ! "$PODLET_BIN" --podman-version "$PODMAN_TARGET" --file "$WORK/one-out" \
+      compose "$WORK/one.json" >"$WORK/one.out" 2>&1; then
+      msg="$(sed 's/\x1b\[[0-9;]*m//g' "$WORK/one.out" | grep -E '^ +[0-9]+: ' | sed -E 's/^ +[0-9]+: //' \
+        | tail -1)"
+      printf '%s\t%s\n' "${msg:-unknown error}" "$svc" >>"$WORK/podlet-errors.tsv"
+    fi
+  done < <(jq -r '.services | keys[]' "$WORK/resolved.json")
+  if [[ ! -s "$WORK/podlet-errors.tsv" ]]; then
+    cat "$WORK/podlet.out" >&2
+    return 0
+  fi
+  echo >&2
+  echo "podlet cannot convert these (grouped by cause):" >&2
+  sort "$WORK/podlet-errors.tsv" | awk -F'\t' '
+    $1 != last { if (NR > 1) print ""; print "  - " $1; printf "      services:"; last = $1 }
+    { printf " %s", $2 } END { print "" }' >&2
+  echo >&2
+}
+
 run_podlet() {
   info "Generating Quadlet units with podlet $PODLET_VERSION (Podman $PODMAN_TARGET)"
   mkdir -p "$WORK/out"
   if ! "$PODLET_BIN" --podman-version "$PODMAN_TARGET" --file "$WORK/out" \
     compose "$WORK/resolved.json" >"$WORK/podlet.out" 2>&1; then
-    cat "$WORK/podlet.out" >&2
+    report_podlet_errors
     podlet_hints
     die "podlet could not convert $COMPOSE_FILE (see message above)." \
       "This usually means a Compose option has no Quadlet equivalent." \
@@ -586,6 +665,7 @@ compare_and_apply() {
 # --- Main --------------------------------------------------------------------
 case "${1:-}" in
   install-podlet) install_podlet ;;
+  install-compose) install_compose ;;
   generate | check)
     check_prereqs
     generate_env
@@ -596,7 +676,7 @@ case "${1:-}" in
     compare_and_apply "$1"
     ;;
   *)
-    sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' >&2
+    sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//' >&2
     exit 2
     ;;
 esac

@@ -5,3 +5,4 @@ exclude_paths:
   - .github/
   - .forgejo/
   - .tools/
+  - docker-compose.yml  # Compose file, not Ansible; linted by Compose itself
