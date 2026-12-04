@@ -18,5 +18,7 @@ jobs:
       - uses: actions/checkout@v5
       - name: Install pinned podlet
         run: scripts/quadlet.sh install-podlet
+      - name: Install pinned docker-compose
+        run: scripts/quadlet.sh install-compose
       - name: Check quadlet/ is in sync with docker-compose.yml
         run: scripts/quadlet.sh check
