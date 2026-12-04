@@ -26,7 +26,7 @@
       {%- set ns.dirs = ns.dirs + [stack_secrets_dir ~ '/' ~ (parts[:i] | join('/'))] -%}
       {%- endfor -%}
       {%- endfor -%}
-      {{ ns.dirs | unique | sort | to_json }}
+      {{ ns.dirs | unique | sort }}
 
 - name: Create the directories
   ansible.builtin.file:
@@ -35,7 +35,7 @@
     owner: "{{ stack_secrets_owner }}"
     group: "{{ stack_secrets_group }}"
     mode: "0700"
-  loop: "{{ __stack_secrets_dirs | from_json }}"
+  loop: "{{ __stack_secrets_dirs }}"
 
 # no_log: the content of these files is secret.
 - name: Place the secret files from the control node
