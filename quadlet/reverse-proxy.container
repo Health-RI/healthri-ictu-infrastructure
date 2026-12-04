@@ -9,6 +9,6 @@ After=hdeu-access.service hdeu-hub-repo.service hdeu-hub-ui.service
 [Container]
 ContainerName=httpd-proxy
 Environment=SERVER_NAME=healthdata-local.com
-Image=reverse-proxy.build
+Image=ghcr.io/health-ri/healthdata-eu-catalogue-poc/reverse-proxy:sha-16ae4fd
 Network=proxy-ui-nw.network:alias=healthdata-local.com
 PublishPort=80:80/tcp

@@ -9,7 +9,7 @@ After=opensearch.service
 [Container]
 ContainerName=hdeu-hub-search
 Environment="JAVA_OPTS=-Xms300m -Xmx3g -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5007" PIVEAU_HUB_SEARCH_HTTP_BODY_LIMIT=67108864
-Image=hdeu-hub-search.build
+Image=ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-search:sha-16ae4fd
 LogOpt=max-size=50m
 Network=elastic-nw.network:
 Network=proxy-ui-nw.network:

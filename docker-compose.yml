@@ -32,7 +32,7 @@ networks:
 
 services:
   reverse-proxy:
-    image: reverse-proxy:latest
+    image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/reverse-proxy:sha-16ae4fd
     container_name: httpd-proxy
     build:
       context: ./config/nginx
@@ -50,7 +50,7 @@ services:
           - healthdata-local.com # This is the server name used in the reverse proxy
 
   hdeu-hub-repo:
-    image: hdeu-hub-repo:latest
+    image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-repo:sha-16ae4fd
     logging:
       options:
         max-size: "50m"
@@ -104,7 +104,7 @@ services:
       proxy-ui-nw: {}
 
   hdeu-hub-translation:
-    image: hdeu-hub-translation:latest
+    image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-translation:sha-16ae4fd
     logging:
       options:
         max-size: "50m"
@@ -138,7 +138,7 @@ services:
       statistic-db-nw: { }
 
   hdeu-hub-ui:
-    image: hdeu-hub-ui:latest
+    image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-ui:sha-16ae4fd
     logging:
       options:
         max-size: "50m"
@@ -177,7 +177,7 @@ services:
       proxy-ui-nw: {}
 
   hdeu-hub-search:
-    image: hdeu-hub-search:latest
+    image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-search:sha-16ae4fd
     logging:
       options:
         max-size: "50m"
@@ -212,7 +212,7 @@ services:
       - "5007:5007" # debug port
 
   hdeu-hub-store:
-    image: hdeu-hub-store:latest
+    image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-store:sha-16ae4fd
     container_name: hdeu-hub-store
     build: ./services/hdeu-hub-store
     logging:
@@ -239,7 +239,7 @@ services:
       - "5009:5009" # debug port
 
   hdeu-access:
-    image: hdeu-access:latest
+    image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-access:sha-16ae4fd
     container_name: hdeu-access
     build: ./services/hdeu-access
     logging:
@@ -311,7 +311,7 @@ services:
     restart: on-failure
 
   hdeu-mail:
-    image: hdeu-mail:latest
+    image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-mail:sha-16ae4fd
     container_name: hdeu-mail
     logging:
       options:
@@ -369,7 +369,7 @@ services:
       - "8025:8025"
 
   hdeu-auth:
-    image: hdeu-auth:latest
+    image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-auth:sha-16ae4fd
     container_name: hdeu-auth
     build: ./services/hdeu-auth
     logging:
@@ -593,7 +593,7 @@ services:
       - DBA_PASSWORD=dba
 
   hdeu-hub-statistics:
-    image: hdeu-hub-statistics:latest
+    image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-statistics:sha-16ae4fd
     container_name: hdeu-hub-statistics
     build: ./services/hdeu-hub-statistics
     ports:
@@ -767,7 +767,7 @@ services:
   # Central Platform, using the catalogue mapping records in its MongoDB database.
   hdeu-dispatcher:
     profiles: ["exchange"]
-    image: hdeu-dispatcher:latest
+    image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-dispatcher:sha-16ae4fd
     container_name: health-data-dispatcher
     build: ./services/hdeu-dispatcher
     logging:
@@ -837,7 +837,7 @@ services:
   # to the EU through the national Domibus.
   national-dispatcher-1:
     profiles: ["exchange"]
-    image: hdeu-national-dispatcher:latest
+    image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-national-dispatcher:sha-16ae4fd
     build:
       context: ./services/healthdataeu-national-infrastructure
       dockerfile: DockerfileNational
@@ -882,30 +882,15 @@ services:
     restart: on-failure
 
   # ---------------------------------------------------------------------------------------------
-  # Drupal CMS (profile "cms"): editorial pages of the portal. The first build takes a while, as it
-  # also downloads and installs the OE theme. After changing Drupal code: docker compose exec drupal drush cr
+  # Drupal CMS (profile "cms"): editorial pages of the portal, from the hdeu-cms image.
   # ---------------------------------------------------------------------------------------------
 
   drupal:
     profiles: ["cms"]
     container_name: drupal
-    build:
-      context: ./services/hdeu-cms
-      dockerfile: Dockerfilelocal
+    image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-cms:sha-16ae4fd
     ports:
       - '8088:80'
-    volumes:
-      - './services/hdeu-cms/src/web/modules:/opt/drupal/web/modules'
-      - './services/hdeu-cms/src/web/profiles:/opt/drupal/web/profiles'
-      - './services/hdeu-cms/src/web/sites:/opt/drupal/web/sites'
-      - './services/hdeu-cms/src/web/themes:/opt/drupal/web/themes'
-      - './services/hdeu-cms/src/config:/opt/drupal/config'
-      - type: bind
-        source: ./services/hdeu-cms/src/composer.json
-        target: /opt/drupal/composer.json
-      - type: bind
-        source: ./services/hdeu-cms/src/composer.lock
-        target: /opt/drupal/composer.lock
     environment:
       - DRUPAL_DATABASE_NAME=database2
       - DRUPAL_DATABASE_USERNAME=database2
