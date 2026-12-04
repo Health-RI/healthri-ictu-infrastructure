@@ -491,6 +491,30 @@ report_podlet_errors() {
   echo >&2
 }
 
+# podlet writes a multi-line command: (e.g. a bash -c '...' script) as a value with
+# real newlines, which systemd rejects ("not a key-value pair"). A value that is
+# still inside a quote at the end of a line continues on the next line; end such
+# lines with a backslash, which systemd joins with a space. (Scripts that rely on
+# newlines instead of ';' would change meaning, so end commands with ';' in Compose.)
+join_quoted_lines() {
+  awk '
+    {
+      line = $0
+      if (!open) {
+        if (line ~ /^[[:space:]]*($|#|;|\[)/) { print line; next }
+        q = ""
+      }
+      n = length(line)
+      for (i = 1; i <= n; i++) {
+        c = substr(line, i, 1)
+        if (c == "\\") { i++; continue }
+        if (q == "" && (c == "\"" || c == "\047")) q = c
+        else if (q != "" && c == q) q = ""
+      }
+      if (q != "") { print line " \\"; open = 1 } else { print line; open = 0 }
+    }' "$1"
+}
+
 run_podlet() {
   info "Generating Quadlet units with podlet $PODLET_VERSION (Podman $PODMAN_TARGET)"
   mkdir -p "$WORK/out"
@@ -515,7 +539,7 @@ run_podlet() {
       echo "# Change $COMPOSE_FILE and run 'scripts/quadlet.sh generate'."
       echo "# Host-specific settings: $OUT_DIR/$(basename "$f").d/*.conf"
       echo
-      cat "$f"
+      join_quoted_lines "$f"
     } >"$f.tmp"
     mv "$f.tmp" "$f"
   done
