@@ -403,6 +403,36 @@ validate_compose() {
     fi
   done < <(jq -r '.services | to_entries[] | [.key, (.value.image // "")] | join("\u001f")' "$WORK/resolved.json")
 
+  # Bind mounts with a relative source (./config/x) are mounted from the
+  # checkout on the host: the quadlet_stack role pins "Volume=./" to it. So the
+  # source must be committed in this repository, and must start with "./".
+  local src
+  while IFS=$'\x1f' read -r svc src; do
+    if [[ "$src" != ./* ]]; then
+      problems+=(
+        "Service '$svc' mounts '$src', which is outside this repository."
+        "  Fix: in $COMPOSE_FILE, mount a path inside the repository, starting with './'."
+        ""
+      )
+    elif [[ ! -e "$src" ]]; then
+      problems+=(
+        "Service '$svc' mounts '$src', which does not exist in this repository."
+        "  The hosts mount it from their checkout, so the container would fail to start."
+        "  Fix: add $src to the repository, or remove the mount from $COMPOSE_FILE."
+        ""
+      )
+    elif [[ -z "$(git ls-files -- "$src" 2>/dev/null)" ]]; then
+      problems+=(
+        "Service '$svc' mounts '$src', which exists here but is not committed."
+        "  The hosts mount it from their checkout, so the container would fail to start."
+        "  Fix: commit $src (check .gitignore if 'git add' skips it)."
+        ""
+      )
+    fi
+  done < <(jq -r '.services | to_entries[] | .key as $s | (.value.volumes // [])[]
+      | select(.type == "bind" and (.source | startswith("/") | not))
+      | [$s, .source] | join("\u001f")' "$WORK/resolved.json")
+
   if ((${#problems[@]})); then
     die "$COMPOSE_FILE cannot be converted yet:" "" "${problems[@]}" \
       "Then run:  scripts/quadlet.sh generate"

@@ -1,0 +1,899 @@
+{
+  "dynamic": true,
+  "properties": {
+    "dataset_id": {
+      "type": "keyword",
+      "ignore_above": 8191
+    },
+    "index_version": {
+      "type": "long"
+    },
+    "public": {
+      "type": "boolean"
+    },
+    "catalog": {
+      "properties": {
+        "id": {
+          "type": "keyword",
+          "ignore_above": 8191
+        }
+      }
+    },
+    "table_group_id": {
+      "type": "keyword",
+      "ignore_above": 8191
+    },
+    "table_group_index": {
+      "type": "integer"
+    },
+    "table_id": {
+      "type": "keyword",
+      "ignore_above": 8191
+    },
+    "table_index": {
+      "type": "integer"
+    },
+    "table_url": {
+      "type": "keyword",
+      "ignore_above": 8191
+    },
+    "column_ordinal": {
+      "type": "integer"
+    },
+    "name": {
+      "type": "text",
+      "analyzer": "standard",
+      "fields": {
+        "autocomplete": {
+          "type": "text",
+          "analyzer": "edgengram_analyzer",
+          "search_analyzer": "standard"
+        },
+        "raw": {
+          "type": "keyword",
+          "ignore_above": 8191
+        }
+      }
+    },
+    "titles": {
+      "dynamic": true,
+      "properties": {
+        "bg": {
+          "type": "text",
+          "analyzer": "bulgarian",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "es": {
+          "type": "text",
+          "analyzer": "spanish",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "cs": {
+          "type": "text",
+          "analyzer": "czech",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "da": {
+          "type": "text",
+          "analyzer": "danish",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "et": {
+          "type": "text",
+          "analyzer": "standard",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "el": {
+          "type": "text",
+          "analyzer": "greek",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "en": {
+          "type": "text",
+          "analyzer": "english",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "fr": {
+          "type": "text",
+          "analyzer": "french",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "ga": {
+          "type": "text",
+          "analyzer": "irish",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "hr": {
+          "type": "text",
+          "analyzer": "standard",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "it": {
+          "type": "text",
+          "analyzer": "italian",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "lv": {
+          "type": "text",
+          "analyzer": "latvian",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "lt": {
+          "type": "text",
+          "analyzer": "lithuanian",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "hu": {
+          "type": "text",
+          "analyzer": "hungarian",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "mt": {
+          "type": "text",
+          "analyzer": "standard",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "nl": {
+          "type": "text",
+          "analyzer": "dutch",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "pl": {
+          "type": "text",
+          "analyzer": "standard",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "pt": {
+          "type": "text",
+          "analyzer": "standard",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "ro": {
+          "type": "text",
+          "analyzer": "portuguese",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "sk": {
+          "type": "text",
+          "analyzer": "standard",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "sl": {
+          "type": "text",
+          "analyzer": "standard",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "fi": {
+          "type": "text",
+          "analyzer": "finnish",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "sv": {
+          "type": "text",
+          "analyzer": "swedish",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "de": {
+          "type": "text",
+          "analyzer": "german",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "is": {
+          "type": "text",
+          "analyzer": "standard",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "nb": {
+          "type": "text",
+          "analyzer": "norwegian_nb",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "nn": {
+          "type": "text",
+          "analyzer": "norwegian_nn",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        }
+      }
+    },
+    "datatype": {
+      "type": "text",
+      "analyzer": "standard",
+      "fields": {
+        "raw": {
+          "type": "keyword",
+          "ignore_above": 8191
+        }
+      }
+    },
+    "description": {
+      "dynamic": true,
+      "properties": {
+        "bg": {
+          "type": "text",
+          "analyzer": "bulgarian",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "es": {
+          "type": "text",
+          "analyzer": "spanish",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "cs": {
+          "type": "text",
+          "analyzer": "czech",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "da": {
+          "type": "text",
+          "analyzer": "danish",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "et": {
+          "type": "text",
+          "analyzer": "standard",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "el": {
+          "type": "text",
+          "analyzer": "greek",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "en": {
+          "type": "text",
+          "analyzer": "english",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "fr": {
+          "type": "text",
+          "analyzer": "french",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "ga": {
+          "type": "text",
+          "analyzer": "irish",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "hr": {
+          "type": "text",
+          "analyzer": "standard",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "it": {
+          "type": "text",
+          "analyzer": "italian",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "lv": {
+          "type": "text",
+          "analyzer": "latvian",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "lt": {
+          "type": "text",
+          "analyzer": "lithuanian",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "hu": {
+          "type": "text",
+          "analyzer": "hungarian",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "mt": {
+          "type": "text",
+          "analyzer": "standard",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "nl": {
+          "type": "text",
+          "analyzer": "dutch",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "pl": {
+          "type": "text",
+          "analyzer": "standard",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "pt": {
+          "type": "text",
+          "analyzer": "standard",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "ro": {
+          "type": "text",
+          "analyzer": "portuguese",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "sk": {
+          "type": "text",
+          "analyzer": "standard",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "sl": {
+          "type": "text",
+          "analyzer": "standard",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "fi": {
+          "type": "text",
+          "analyzer": "finnish",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "sv": {
+          "type": "text",
+          "analyzer": "swedish",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "de": {
+          "type": "text",
+          "analyzer": "german",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "is": {
+          "type": "text",
+          "analyzer": "standard",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "nb": {
+          "type": "text",
+          "analyzer": "norwegian_nb",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        },
+        "nn": {
+          "type": "text",
+          "analyzer": "norwegian_nn",
+          "fields": {
+            "autocomplete": {
+              "type": "text",
+              "analyzer": "edgengram_analyzer",
+              "search_analyzer": "standard"
+            },
+            "raw": {
+              "type": "keyword",
+              "ignore_above": 8191
+            }
+          }
+        }
+      }
+    },
+    "propertyUrl": {
+      "type": "text",
+      "analyzer": "standard",
+      "fields": {
+        "raw": {
+          "type": "keyword",
+          "ignore_above": 8191
+        }
+      }
+    }
+  }
+}

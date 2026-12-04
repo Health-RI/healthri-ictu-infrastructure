@@ -1,0 +1,13 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "statistic-db",
+      "Group": "Servers",
+      "Host": "statistic-db",
+      "Port": 5432,
+      "MaintenanceDB": "statistics_db",
+      "Username": "db_user",
+      "SSLMode": "prefer"
+    }
+  }
+}
