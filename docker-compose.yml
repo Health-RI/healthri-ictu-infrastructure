@@ -60,9 +60,9 @@ services:
       retries: 6
 
   # Piveau hub-repo: the catalogue API. Stores everything in virtuoso and shadow-virtuoso and
-  # restarts until both are reachable. Search and translation are switched off in
-  # config/hub-repo/conf/config.json, and the data upload service (hub-store) is not part of
-  # this stack: only file uploads need it.
+  # restarts until both are reachable. Sends every change to hdeu-hub-search for indexing.
+  # Translation is switched off in config/hub-repo/conf/config.json, and the data upload service
+  # (hub-store) is not part of this stack: only file uploads need it.
   hdeu-hub-repo:
     image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-repo:sha-16ae4fd
     container_name: hdeu-hub-repo
@@ -128,6 +128,37 @@ services:
       start_period: 60s
       interval: 10s
       timeout: 10s
+      retries: 6
+
+  # Piveau hub-search: indexes what hub-repo stores into opensearch and serves the search API.
+  # Restarts until opensearch is reachable.
+  hdeu-hub-search:
+    image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-search:sha-16ae4fd
+    container_name: hdeu-hub-search
+    restart: on-failure
+    logging:
+      options:
+        max-size: "50m"
+    ports:
+      - "8082:8080"
+    networks:
+      piveau-nw: {}
+    volumes:
+      - ./config/hub-search/conf:/usr/verticles/conf
+    environment:
+      # Heap raised from 1g together with PIVEAU_HUB_SEARCH_HTTP_BODY_LIMIT below - see the same
+      # note on hdeu-hub-repo.
+      - JAVA_OPTS=-Xms300m -Xmx3g
+      # 64 MB (default 20 MB), for the index payload of datasets with thousands of variables.
+      # Keep at or below ~64-80 MB: OpenSearch's own http.max_content_length defaults to 100 MB and
+      # hub-search must not accept a body it cannot forward.
+      - PIVEAU_HUB_SEARCH_HTTP_BODY_LIMIT=67108864
+    healthcheck:
+      # Same check as hdeu-hub-repo: healthy once the HTTP API answers, with any HTTP status.
+      test: ["CMD-SHELL", "curl -s -o /dev/null http://localhost:8080/ || wget -S -O /dev/null http://localhost:8080/ 2>&1 | grep -q HTTP/"]
+      start_period: 240s
+      interval: 10s
+      timeout: 5s
       retries: 6
 
 volumes:

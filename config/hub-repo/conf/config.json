@@ -25,7 +25,7 @@
     "history": false
   },
   "PIVEAU_HUB_SEARCH_SERVICE": {
-    "enabled": false,
+    "enabled": true,
     "url": "hdeu-hub-search",
     "port": 8080,
     "api_key": "a92b814f-63f8-4a5d-abc7-8710de0d2e86"
