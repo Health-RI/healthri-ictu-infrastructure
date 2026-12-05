@@ -37,5 +37,28 @@ services:
       timeout: 5s
       retries: 6
 
+  # Second triplestore: hub-repo keeps its shadow copy here (PIVEAU_SHADOW_TRIPLESTORE_CONFIG).
+  # Only hub-repo uses it, so no port is published.
+  shadow-virtuoso:
+    image: docker.io/openlink/virtuoso-opensource-7:7.2.16
+    container_name: shadow-virtuoso
+    restart: always
+    logging:
+      options:
+        max-size: "50m"
+    networks:
+      piveau-nw: {}
+    volumes:
+      - shadow-virtuoso:/usr/local/virtuoso-opensource/var/lib/virtuoso/db
+    environment:
+      - DBA_PASSWORD=dba
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8890/sparql?query=ASK%7B%7D"]
+      start_period: 30s
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
 volumes:
   virtuoso:
+  shadow-virtuoso:
