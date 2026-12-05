@@ -2,6 +2,10 @@
 
 Container stacks for Health-RI services. You write them in Docker Compose; the hosts run them as Podman Quadlet units generated from the Compose file.
 
+## The stack
+
+`docker-compose.yml` runs a bare Piveau catalogue, built up one service per pull request so that every step is deployed on its own. It holds only what the catalogue itself needs, without connecting services (EU exchange, access, auth, mail, translation, statistics, CMS, reverse proxy). The rules at the top of `docker-compose.yml` apply to every service: no `depends_on` (a service that needs another restarts until it is reachable), a healthcheck on each one, and a single network.
+
 ## Layout
 
 ```
