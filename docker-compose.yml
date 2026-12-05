@@ -102,6 +102,35 @@ services:
       timeout: 5s
       retries: 6
 
+  # Search index behind hub-search. Single node, security plugin off; only reachable on the
+  # stack's network. No memory lock: rootless Podman cannot raise the memlock limit.
+  opensearch:
+    image: docker.io/opensearchproject/opensearch:1.3.20
+    container_name: opensearch
+    restart: always
+    logging:
+      options:
+        max-size: "50m"
+    networks:
+      piveau-nw: {}
+    volumes:
+      - opensearch_data:/usr/share/opensearch/data
+    environment:
+      - cluster.name=opensearch-cluster
+      - discovery.type=single-node
+      - bootstrap.memory_lock=false
+      - plugins.security.disabled=true
+      - OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m
+      - indices.query.bool.max_clause_count=8192
+    healthcheck:
+      # Healthy once the (single-node) cluster is at least yellow.
+      test: ["CMD", "curl", "-fs", "-o", "/dev/null", "http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s"]
+      start_period: 60s
+      interval: 10s
+      timeout: 10s
+      retries: 6
+
 volumes:
   virtuoso:
   shadow-virtuoso:
+  opensearch_data:
