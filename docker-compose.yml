@@ -59,6 +59,49 @@ services:
       timeout: 5s
       retries: 6
 
+  # Piveau hub-repo: the catalogue API. Stores everything in virtuoso and shadow-virtuoso and
+  # restarts until both are reachable. Search and translation are switched off in
+  # config/hub-repo/conf/config.json, and the data upload service (hub-store) is not part of
+  # this stack: only file uploads need it.
+  hdeu-hub-repo:
+    image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-repo:sha-16ae4fd
+    container_name: hdeu-hub-repo
+    restart: on-failure
+    logging:
+      options:
+        max-size: "50m"
+    ports:
+      - "9080:8080"
+    networks:
+      piveau-nw: {}
+    volumes:
+      - ./config/hub-repo/conf/config.json:/usr/verticles/conf/config.json
+      - ./config/hub-repo/profiles/healthdcatap:/usr/verticles/profiles/healthdcatap
+    environment:
+      # Heap raised from 1g together with PIVEAU_HTTP_BODY_LIMIT below: a body of that size is
+      # buffered whole, parsed into a JsonObject tree (3-6x the raw bytes) and, for a dataset with
+      # thousands of CSVW variables, sits on top of a Jena model of several hundred thousand
+      # triples. Raising the body limit without the heap turns a clean HTTP 413 into an OOM.
+      - JAVA_OPTS=-Xms300m -Xmx3g
+      # 64 MB (default 20 MB), for datasets with thousands of CSVW variables.
+      - PIVEAU_HTTP_BODY_LIMIT=67108864
+      - HUB_REPO_API_KEY=7c6a7c98-20e1-4915-ba0c-985b6724560b
+      - VIRTUOSO_CONFIG_URL=http://virtuoso:8890
+      - VIRTUOSO_CONFIG_USER=dba
+      - VIRTUOSO_CONFIG_PASS=dba
+      - SHADOW_VIRTUOSO_CONFIG_URL=http://shadow-virtuoso:8890
+      - SHADOW_VIRTUOSO_CONFIG_USER=dba
+      - SHADOW_VIRTUOSO_CONFIG_PASS=dba
+    healthcheck:
+      # Healthy once the HTTP API answers, with any HTTP status. Uses curl or, if the image has
+      # no curl, wget (whose -S prints the status line also for an error status).
+      test: ["CMD-SHELL", "curl -s -o /dev/null http://localhost:8080/ || wget -S -O /dev/null http://localhost:8080/ 2>&1 | grep -q HTTP/"]
+      # The first start loads the vocabularies into virtuoso.
+      start_period: 240s
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
 volumes:
   virtuoso:
   shadow-virtuoso:

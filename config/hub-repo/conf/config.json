@@ -25,7 +25,7 @@
     "history": false
   },
   "PIVEAU_HUB_SEARCH_SERVICE": {
-    "enabled": true,
+    "enabled": false,
     "url": "hdeu-hub-search",
     "port": 8080,
     "api_key": "a92b814f-63f8-4a5d-abc7-8710de0d2e86"
@@ -34,7 +34,7 @@
   "PIVEAU_HUB_LOAD_VOCABULARIES_FETCH": false,
   "PIVEAU_HUB_XML_DECLARATION": false,
   "PIVEAU_TRANSLATION_SERVICE": {
-    "enable": true,
+    "enable": false,
     "accepted_languages": ["en", "bg", "hr", "cs", "da", "nl", "et", "fi", "fr", "el",
       "hu", "ga", "is", "it", "lv", "lt", "mt", "pl", "pt", "ro", "sk", "sl", "es", "sv", "nb", "nn", "de"],
     "api_key": "bc6dba36-e87e-4c27-95ba-ff3777acc703",
