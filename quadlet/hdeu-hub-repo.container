@@ -10,7 +10,7 @@ HealthInterval=10s
 HealthRetries=6
 HealthStartPeriod=4m
 HealthTimeout=5s
-Image=ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-repo:sha-16ae4fd
+Image=ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-repo:sha-fafcdf6
 LogOpt=max-size=50m
 Network=piveau-nw.network:
 PublishPort=9080:8080/tcp
