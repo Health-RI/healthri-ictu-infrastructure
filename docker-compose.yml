@@ -64,7 +64,7 @@ services:
   # Translation is switched off in config/hub-repo/conf/config.json, and the data upload service
   # (hub-store) is not part of this stack: only file uploads need it.
   hdeu-hub-repo:
-    image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-repo:sha-fafcdf6
+    image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-repo:sha-3169de4
     container_name: hdeu-hub-repo
     restart: on-failure
     logging:
