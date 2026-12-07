@@ -95,7 +95,8 @@ services:
     healthcheck:
       # Healthy once the HTTP API answers, with any HTTP status. Uses curl or, if the image has
       # no curl, wget (whose -S prints the status line also for an error status).
-      test: ["CMD-SHELL", "curl -s -o /dev/null http://localhost:8080/ || wget -S -O /dev/null http://localhost:8080/ 2>&1 | grep -q HTTP/"]
+      # The image has neither curl nor wget; bash can open a TCP connection itself.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && echo 'GET / HTTP/1.0' >&3 && echo >&3 && head -1 <&3 | grep -q HTTP/"]
       # The first start loads the vocabularies into virtuoso.
       start_period: 240s
       interval: 10s
@@ -155,7 +156,8 @@ services:
       - PIVEAU_HUB_SEARCH_HTTP_BODY_LIMIT=67108864
     healthcheck:
       # Same check as hdeu-hub-repo: healthy once the HTTP API answers, with any HTTP status.
-      test: ["CMD-SHELL", "curl -s -o /dev/null http://localhost:8080/ || wget -S -O /dev/null http://localhost:8080/ 2>&1 | grep -q HTTP/"]
+      # The image has neither curl nor wget; bash can open a TCP connection itself.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && echo 'GET / HTTP/1.0' >&3 && echo >&3 && head -1 <&3 | grep -q HTTP/"]
       start_period: 240s
       interval: 10s
       timeout: 5s
