@@ -37,5 +37,178 @@ services:
       timeout: 5s
       retries: 6
 
+  # Second triplestore: hub-repo keeps its shadow copy here (PIVEAU_SHADOW_TRIPLESTORE_CONFIG).
+  # Only hub-repo uses it, so no port is published.
+  shadow-virtuoso:
+    image: docker.io/openlink/virtuoso-opensource-7:7.2.16
+    container_name: shadow-virtuoso
+    restart: always
+    logging:
+      options:
+        max-size: "50m"
+    networks:
+      piveau-nw: {}
+    volumes:
+      - shadow-virtuoso:/usr/local/virtuoso-opensource/var/lib/virtuoso/db
+    environment:
+      - DBA_PASSWORD=dba
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8890/sparql?query=ASK%7B%7D"]
+      start_period: 30s
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  # Piveau hub-repo: the catalogue API. Stores everything in virtuoso and shadow-virtuoso and
+  # restarts until both are reachable. Sends every change to hdeu-hub-search for indexing.
+  # Translation is switched off in config/hub-repo/conf/config.json, and the data upload service
+  # (hub-store) is not part of this stack: only file uploads need it.
+  hdeu-hub-repo:
+    image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-repo:sha-16ae4fd
+    container_name: hdeu-hub-repo
+    restart: on-failure
+    logging:
+      options:
+        max-size: "50m"
+    ports:
+      - "9080:8080"
+    networks:
+      piveau-nw: {}
+    volumes:
+      - ./config/hub-repo/conf/config.json:/usr/verticles/conf/config.json
+      - ./config/hub-repo/profiles/healthdcatap:/usr/verticles/profiles/healthdcatap
+    environment:
+      # Heap raised from 1g together with PIVEAU_HTTP_BODY_LIMIT below: a body of that size is
+      # buffered whole, parsed into a JsonObject tree (3-6x the raw bytes) and, for a dataset with
+      # thousands of CSVW variables, sits on top of a Jena model of several hundred thousand
+      # triples. Raising the body limit without the heap turns a clean HTTP 413 into an OOM.
+      - JAVA_OPTS=-Xms300m -Xmx3g
+      # 64 MB (default 20 MB), for datasets with thousands of CSVW variables.
+      - PIVEAU_HTTP_BODY_LIMIT=67108864
+      - HUB_REPO_API_KEY=7c6a7c98-20e1-4915-ba0c-985b6724560b
+      - VIRTUOSO_CONFIG_URL=http://virtuoso:8890
+      - VIRTUOSO_CONFIG_USER=dba
+      - VIRTUOSO_CONFIG_PASS=dba
+      - SHADOW_VIRTUOSO_CONFIG_URL=http://shadow-virtuoso:8890
+      - SHADOW_VIRTUOSO_CONFIG_USER=dba
+      - SHADOW_VIRTUOSO_CONFIG_PASS=dba
+    healthcheck:
+      # Healthy once the HTTP API answers, with any HTTP status. Uses curl or, if the image has
+      # no curl, wget (whose -S prints the status line also for an error status).
+      test: ["CMD-SHELL", "curl -s -o /dev/null http://localhost:8080/ || wget -S -O /dev/null http://localhost:8080/ 2>&1 | grep -q HTTP/"]
+      # The first start loads the vocabularies into virtuoso.
+      start_period: 240s
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  # Search index behind hub-search. Single node, security plugin off; only reachable on the
+  # stack's network. No memory lock: rootless Podman cannot raise the memlock limit.
+  opensearch:
+    image: docker.io/opensearchproject/opensearch:1.3.20
+    container_name: opensearch
+    restart: always
+    logging:
+      options:
+        max-size: "50m"
+    networks:
+      piveau-nw: {}
+    volumes:
+      - opensearch_data:/usr/share/opensearch/data
+    environment:
+      - cluster.name=opensearch-cluster
+      - discovery.type=single-node
+      - bootstrap.memory_lock=false
+      - plugins.security.disabled=true
+      - OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m
+      - indices.query.bool.max_clause_count=8192
+    healthcheck:
+      # Healthy once the (single-node) cluster is at least yellow.
+      test: ["CMD", "curl", "-fs", "-o", "/dev/null", "http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s"]
+      start_period: 60s
+      interval: 10s
+      timeout: 10s
+      retries: 6
+
+  # Piveau hub-search: indexes what hub-repo stores into opensearch and serves the search API.
+  # Restarts until opensearch is reachable.
+  hdeu-hub-search:
+    image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-search:sha-16ae4fd
+    container_name: hdeu-hub-search
+    restart: on-failure
+    logging:
+      options:
+        max-size: "50m"
+    ports:
+      - "8082:8080"
+    networks:
+      piveau-nw: {}
+    volumes:
+      - ./config/hub-search/conf:/usr/verticles/conf
+    environment:
+      # Heap raised from 1g together with PIVEAU_HUB_SEARCH_HTTP_BODY_LIMIT below - see the same
+      # note on hdeu-hub-repo.
+      - JAVA_OPTS=-Xms300m -Xmx3g
+      # 64 MB (default 20 MB), for the index payload of datasets with thousands of variables.
+      # Keep at or below ~64-80 MB: OpenSearch's own http.max_content_length defaults to 100 MB and
+      # hub-search must not accept a body it cannot forward.
+      - PIVEAU_HUB_SEARCH_HTTP_BODY_LIMIT=67108864
+    healthcheck:
+      # Same check as hdeu-hub-repo: healthy once the HTTP API answers, with any HTTP status.
+      test: ["CMD-SHELL", "curl -s -o /dev/null http://localhost:8080/ || wget -S -O /dev/null http://localhost:8080/ 2>&1 | grep -q HTTP/"]
+      start_period: 240s
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  # Piveau hub-ui: the catalogue portal. Its browser code calls the APIs directly on their published
+  # ports (there is no reverse proxy), so the defaults below only work in a browser on the host
+  # itself; set the host's real address in a drop-in (quadlet/hdeu-hub-ui.container.d/*.conf).
+  # The URLs of services outside this stack are kept, so the portal pages that use them fail on
+  # their own instead of the portal as a whole.
+  hdeu-hub-ui:
+    image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-ui:sha-16ae4fd
+    container_name: hdeu-hub-ui
+    restart: on-failure
+    logging:
+      options:
+        max-size: "50m"
+    ports:
+      - "8080:8080"
+    networks:
+      piveau-nw: {}
+    environment:
+      - JAVA_OPTS=-Xms300m -Xmx1g
+      # Part of this stack: hub-search, hub-repo and virtuoso, on their published ports.
+      - VITE_API_BASE_URL=${VITE_API_BASE_URL:-http://localhost:8082/}
+      - VITE_API_HUB_URL=${VITE_API_HUB_URL:-http://localhost:9080/}
+      - VITE_API_SPARQL_URL=${VITE_API_SPARQL_URL:-http://localhost:8890/sparql}
+      # Not part of this stack.
+      - VITE_API_QUALITY_BASE_URL=${VITE_API_QUALITY_BASE_URL:-http://healthdata-local.com/mqa/api/cache/}
+      - VITE_API_SIMILARITY_BASE_URL=${VITE_API_SIMILARITY_BASE_URL:-http://healthdata-local.com/mqa/api/similarities/}
+      - VITE_API_FILE_UPLOAD_URL=${VITE_API_FILE_UPLOAD_URL:-http://healthdata-local.com/hub/api/store/}
+      - VITE_API_CORSPROXY_API_URL=${VITE_API_CORSPROXY_API_URL:-http://healthdata-local.com/geoviewer/proxy}
+      - VITE_DATA_ACCESS_URL=${VITE_DATA_ACCESS_URL:-http://healthdata-local.com/healthData}
+      - VITE_DATA_AUTH_URL=${VITE_DATA_AUTH_URL:-http://healthdata-local.com/auth/api}
+      - VITE_STATISTICS_URL=${VITE_STATISTICS_URL:-http://healthdata-local.com/catalogue-statistics/api}
+      # External services.
+      - VITE_API_GAZETTEER_BASE_URL=${VITE_API_GAZETTEER_BASE_URL:-https://data.europa.eu/api/hub/search/gazetteer/}
+      - VITE_API_CATALOG_BASE_URL=${VITE_API_CATALOG_BASE_URL:-https://europeandataportal.eu/}
+      # Drupal CMS address the portal loads its editorial pages (home, documentation, glossary,
+      # newsletter) from: the acceptance Drupal, which has the premade content.
+      - VITE_API_DRUPAL_URL=${DRUPAL_URL:-https://health-data-drupal.acceptance.data.health.europa.eu/}
+      - VITE_API_DRUPAL_VISIBILITY_FLAG=true
+      - VITE_DS_DETAILS_CODE_VALUES_CUTOFF=1
+      - VITE_LOCK_INACTIVITY_WARNING_MS=${VITE_LOCK_INACTIVITY_WARNING_MS:-1800000}
+    healthcheck:
+      # Same check as hdeu-hub-repo: healthy once it answers on HTTP, with any HTTP status.
+      test: ["CMD-SHELL", "curl -s -o /dev/null http://localhost:8080/ || wget -S -O /dev/null http://localhost:8080/ 2>&1 | grep -q HTTP/"]
+      start_period: 60s
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
 volumes:
   virtuoso:
+  shadow-virtuoso:
+  opensearch_data:

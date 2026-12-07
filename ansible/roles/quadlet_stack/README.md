@@ -21,6 +21,6 @@ Installs the Podman Quadlet units from a checkout of this repository (`<quadlet_
 | `quadlet_stack_git_repo` | `""` | If set, clone/update the checkout from this URL first. |
 | `quadlet_stack_git_version` | `main` | Branch, tag or commit to check out. |
 | `quadlet_stack_min_podman` | `"5.2"` | Minimum Podman version (`.build` units). |
-| `quadlet_stack_health_timeout` | `120` | Seconds to wait per container. |
+| `quadlet_stack_health_timeout` | `300` | Seconds to wait per container. |
 
 The playbook `playbooks/deploy.yml` also reads `quadlet_stack_user` (become this user, e.g. `stack`) and `quadlet_stack_hosts` (host pattern, default `quadlet_hosts`).

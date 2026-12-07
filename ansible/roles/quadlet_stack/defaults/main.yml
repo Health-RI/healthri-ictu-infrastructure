@@ -17,5 +17,6 @@ quadlet_stack_git_version: main
 quadlet_stack_min_podman: "5.2"
 
 # Seconds to wait for each container to be running (and healthy, if it has a
-# health check) after a deployment.
-quadlet_stack_health_timeout: 120
+# health check) after a deployment. Java services such as Piveau hub-repo can
+# take minutes on their first start.
+quadlet_stack_health_timeout: 300
