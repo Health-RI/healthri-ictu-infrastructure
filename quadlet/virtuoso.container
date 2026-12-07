@@ -5,7 +5,7 @@
 [Container]
 ContainerName=virtuoso
 Environment=DBA_PASSWORD=dba
-HealthCmd=["wget","-q","-O","/dev/null","http://localhost:8890/sparql?query=ASK%7B%7D"]
+HealthCmd=["wget","-q","-O","/dev/null","http://localhost:8890/sparql?query=ASK%%7B%%7D"]
 HealthInterval=10s
 HealthRetries=6
 HealthStartPeriod=30s

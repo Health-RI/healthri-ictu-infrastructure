@@ -545,6 +545,15 @@ join_quoted_lines() {
     }' "$1"
 }
 
+# systemd reads '%' in unit values as the start of a specifier (%h, %t, ...), so
+# a literal '%' from Compose (e.g. the URL-encoded 'ASK%7B%7D' in a healthcheck)
+# makes the unit fail to load ("Failed to resolve unit specifiers"). Quadlet's
+# dry run does not catch this. Compose has no specifiers, so every '%' it holds
+# is literal: write it as '%%', which systemd turns back into '%'.
+escape_specifiers() {
+  awk '/^[[:space:]]*[#;]/ { print; next } { gsub(/%/, "%%"); print }'
+}
+
 run_podlet() {
   info "Generating Quadlet units with podlet $PODLET_VERSION (Podman $PODMAN_TARGET)"
   mkdir -p "$WORK/out"
@@ -569,7 +578,7 @@ run_podlet() {
       echo "# Change $COMPOSE_FILE and run 'scripts/quadlet.sh generate'."
       echo "# Host-specific settings: $OUT_DIR/$(basename "$f").d/*.conf"
       echo
-      join_quoted_lines "$f"
+      join_quoted_lines "$f" | escape_specifiers
     } >"$f.tmp"
     mv "$f.tmp" "$f"
   done
