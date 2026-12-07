@@ -64,7 +64,7 @@ services:
   # Translation is switched off in config/hub-repo/conf/config.json, and the data upload service
   # (hub-store) is not part of this stack: only file uploads need it.
   hdeu-hub-repo:
-    image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-repo:sha-16ae4fd
+    image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-repo:sha-3169de4
     container_name: hdeu-hub-repo
     restart: on-failure
     logging:
@@ -133,7 +133,7 @@ services:
   # Piveau hub-search: indexes what hub-repo stores into opensearch and serves the search API.
   # Restarts until opensearch is reachable.
   hdeu-hub-search:
-    image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-search:sha-16ae4fd
+    image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-search:sha-fafcdf6
     container_name: hdeu-hub-search
     restart: on-failure
     logging:
@@ -167,7 +167,7 @@ services:
   # The URLs of services outside this stack are kept, so the portal pages that use them fail on
   # their own instead of the portal as a whole.
   hdeu-hub-ui:
-    image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-ui:sha-16ae4fd
+    image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-ui:sha-fafcdf6
     container_name: hdeu-hub-ui
     restart: on-failure
     logging:
