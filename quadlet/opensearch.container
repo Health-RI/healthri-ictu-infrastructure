@@ -17,3 +17,6 @@ Volume=opensearch_data:/usr/share/opensearch/data
 
 [Service]
 Restart=always
+
+[Install]
+WantedBy=multi-user.target default.target

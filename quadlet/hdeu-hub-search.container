@@ -17,4 +17,7 @@ PublishPort=8082:8080/tcp
 Volume=./config/hub-search/conf:/usr/verticles/conf
 
 [Service]
-Restart=on-failure
+Restart=always
+
+[Install]
+WantedBy=multi-user.target default.target

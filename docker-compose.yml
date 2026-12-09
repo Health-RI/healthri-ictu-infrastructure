@@ -4,7 +4,9 @@
 #   - only the services the Piveau catalogue itself needs; no connecting services
 #     (EU exchange, access, auth, mail, translation, statistics, CMS, reverse proxy);
 #   - no depends_on: every service starts on its own. A service that needs another one
-#     restarts until it is reachable (restart: on-failure);
+#     restarts until it is reachable;
+#   - every service has restart: always or unless-stopped, so it also starts again after
+#     a reboot (the Quadlet units get an [Install] section from it);
 #   - every service has a healthcheck, so a deployment only succeeds once it really works;
 #   - one network: services reach each other by container name.
 name: healthdata-eu-catalogue-poc
@@ -66,7 +68,7 @@ services:
   hdeu-hub-repo:
     image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-repo:sha-3169de4
     container_name: hdeu-hub-repo
-    restart: on-failure
+    restart: unless-stopped
     logging:
       options:
         max-size: "50m"
@@ -136,7 +138,7 @@ services:
   hdeu-hub-search:
     image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-search:sha-fafcdf6
     container_name: hdeu-hub-search
-    restart: on-failure
+    restart: unless-stopped
     logging:
       options:
         max-size: "50m"
@@ -171,7 +173,7 @@ services:
   hdeu-hub-ui:
     image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-ui:sha-fafcdf6
     container_name: hdeu-hub-ui
-    restart: on-failure
+    restart: unless-stopped
     logging:
       options:
         max-size: "50m"
