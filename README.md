@@ -40,7 +40,7 @@ The **Quadlet sync** GitHub workflow runs `scripts/quadlet.sh check` on every pu
 - registry images without a tag or with `:latest` are pinned: the version already in `quadlet/` is kept, otherwise `generate` looks up the version behind `:latest` on Docker Hub (other registries need a tag in the compose file);
 - `depends_on` conditions: `service_healthy` becomes `Notify=healthy` and `service_completed_successfully` becomes `Type=oneshot` + `RemainAfterExit=yes` on the dependency;
 - `profiles` are dropped: every service gets a unit;
-- `restart: always` and `restart: unless-stopped` become `Restart=always` plus `[Install] WantedBy=multi-user.target default.target`, so the container also starts at boot, as Docker does for those policies (`on-failure` and `no` do not start at boot). All services use `unless-stopped`. For rootless deployments the user needs lingering, which the deploy role checks;
+- `restart: always` and `restart: unless-stopped` become `Restart=always` plus `[Install] WantedBy=multi-user.target default.target`, so the container also starts at boot, as Docker does for those policies (`on-failure` and `no` do not start at boot). Every service uses one of the two. For rootless deployments the user needs lingering, which the deploy role checks;
 - a literal `%` (such as the URL-encoded `ASK%7B%7D` in a healthcheck) becomes `%%`, because systemd reads `%` as the start of a specifier and refuses to load the unit otherwise.
 
 The script stops with explicit instructions when the Compose file cannot be converted, for example:

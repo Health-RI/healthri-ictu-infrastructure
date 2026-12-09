@@ -5,8 +5,8 @@
 #     (EU exchange, access, auth, mail, translation, statistics, CMS, reverse proxy);
 #   - no depends_on: every service starts on its own. A service that needs another one
 #     restarts until it is reachable;
-#   - every service has restart: unless-stopped, so it also starts again after a reboot
-#     (the Quadlet units get an [Install] section from it);
+#   - every service has restart: always or unless-stopped, so it also starts again after
+#     a reboot (the Quadlet units get an [Install] section from it);
 #   - every service has a healthcheck, so a deployment only succeeds once it really works;
 #   - one network: services reach each other by container name.
 name: healthdata-eu-catalogue-poc
@@ -19,7 +19,7 @@ services:
   virtuoso:
     image: docker.io/openlink/virtuoso-opensource-7:7.2.16
     container_name: virtuoso
-    restart: unless-stopped
+    restart: always
     logging:
       options:
         max-size: "50m"
@@ -44,7 +44,7 @@ services:
   shadow-virtuoso:
     image: docker.io/openlink/virtuoso-opensource-7:7.2.16
     container_name: shadow-virtuoso
-    restart: unless-stopped
+    restart: always
     logging:
       options:
         max-size: "50m"
@@ -110,7 +110,7 @@ services:
   opensearch:
     image: docker.io/opensearchproject/opensearch:1.3.20
     container_name: opensearch
-    restart: unless-stopped
+    restart: always
     logging:
       options:
         max-size: "50m"
