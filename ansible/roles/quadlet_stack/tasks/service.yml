@@ -1,6 +1,8 @@
 ---
 # Start (or restart, if it changed) the service of one unit (__quadlet_stack_unit).
-# On failure, show the service log.
+# systemctl waits for the units it pulls in too (Requires=), and a Type=oneshot
+# unit has no start timeout, so the start is bounded here. On failure or timeout,
+# show the systemd jobs still pending and the log of the units they wait on.
 
 - name: Start or restart service | {{ __quadlet_stack_unit }}
   vars:
@@ -13,14 +15,30 @@
         name: "{{ __quadlet_stack_service }}"
         state: "{{ (__quadlet_stack_unit in __quadlet_stack_restart) | ternary('restarted', 'started') }}"
         scope: "{{ __quadlet_stack_scope }}"
+      async: "{{ quadlet_stack_start_timeout | int }}"
+      poll: 5
 
   rescue:
-    - name: Read the service log | {{ __quadlet_stack_service }}
+    - name: List the systemd jobs still pending | {{ __quadlet_stack_service }}
+      ansible.builtin.command:
+        argv: "{{ ['systemctl'] + (__quadlet_stack_rootless | ternary(['--user'], [])) + ['list-jobs', '--no-pager', '--no-legend'] }}"
+      register: __quadlet_stack_jobs
+      changed_when: false
+      failed_when: false
+
+    # list-jobs prints "JOB UNIT TYPE STATE"; the running jobs are what the
+    # start is waiting on. Always include the service itself.
+    - name: Read the logs of the service and the units it waits on | {{ __quadlet_stack_service }}
       ansible.builtin.command:
         argv: >-
           {{ ['journalctl'] + (__quadlet_stack_rootless | ternary(['--user'], []))
-             + ['-u', __quadlet_stack_service, '-n', '40', '--no-pager', '-o', 'cat'] }}
-      register: __quadlet_stack_service_log
+             + ['-u', item, '-n', '20', '--no-pager', '-o', 'cat'] }}
+      loop: >-
+        {{ ([__quadlet_stack_service]
+            + (__quadlet_stack_jobs.stdout_lines | default([]) | map('split') | selectattr(3, 'defined')
+               | selectattr(3, 'equalto', 'running') | map(attribute=1) | list))
+           | unique }}
+      register: __quadlet_stack_logs
       changed_when: false
       failed_when: false
 
@@ -28,6 +46,13 @@
       ansible.builtin.fail:
         msg: |
           {{ __quadlet_stack_service }} (from {{ __quadlet_stack_unit }}) failed to
-          {{ (__quadlet_stack_unit in __quadlet_stack_restart) | ternary('restart', 'start') }}.
-          Last log lines:
-          {{ __quadlet_stack_service_log.stdout | default('(no log)') }}
+          {{ (__quadlet_stack_unit in __quadlet_stack_restart) | ternary('restart', 'start') }}:
+          {{ ansible_failed_result.msg | default('(no message)') }}
+
+          systemd jobs still pending (JOB UNIT TYPE STATE; "running" is what it waits on):
+          {{ __quadlet_stack_jobs.stdout | default('') or '(none)' }}
+          {% for r in __quadlet_stack_logs.results | default([]) %}
+
+          Last log lines of {{ r.item }}:
+          {{ r.stdout | default('') or '(no log)' }}
+          {% endfor %}

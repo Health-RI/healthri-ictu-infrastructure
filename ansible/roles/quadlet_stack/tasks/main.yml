@@ -50,7 +50,16 @@
 
     - name: Wait until containers are running and healthy
       ansible.builtin.include_tasks: health.yml
-      loop: "{{ __quadlet_stack_units | select('match', '.*\\.container$') | list }}"
+      # Run-once containers exit by design (and Quadlet removes them): oneshot
+      # units, whose start already waited for them, and Restart=no units.
+      loop: >-
+        {{ __quadlet_stack_units | select('match', '.*[.]container$')
+           | reject('in', __quadlet_stack_run_once) | list }}
+      vars:
+        __quadlet_stack_run_once: >-
+          {{ __quadlet_stack_desired | dict2items
+             | selectattr('value', 'search', '(?m)^(Type=oneshot|Restart=no)[ \t]*$')
+             | map(attribute='key') | list }}
       loop_control:
         loop_var: __quadlet_stack_container
 

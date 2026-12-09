@@ -16,6 +16,11 @@ quadlet_stack_git_version: main
 # .build units need Podman 5.2 or newer.
 quadlet_stack_min_podman: "5.2"
 
+# Seconds to wait for systemctl to start (or restart) one service, including
+# the units it pulls in (image pulls, Type=oneshot dependencies). On timeout
+# the play fails and shows what systemd is still waiting on.
+quadlet_stack_start_timeout: 600
+
 # Seconds to wait for each container to be running (and healthy, if it has a
 # health check) after a deployment. Java services such as Piveau hub-repo can
 # take minutes on their first start.
