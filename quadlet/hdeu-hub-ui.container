@@ -16,4 +16,7 @@ Network=piveau-nw.network:
 PublishPort=8080:8080/tcp
 
 [Service]
-Restart=on-failure
+Restart=always
+
+[Install]
+WantedBy=multi-user.target default.target

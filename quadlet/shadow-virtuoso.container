@@ -17,3 +17,6 @@ Volume=shadow-virtuoso:/usr/local/virtuoso-opensource/var/lib/virtuoso/db
 
 [Service]
 Restart=always
+
+[Install]
+WantedBy=multi-user.target default.target

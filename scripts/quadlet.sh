@@ -215,8 +215,7 @@ resolve_compose() {
   #  - depends_on conditions become a plain list (podlet cannot convert
   #    conditions); the conditions are kept in deps.tsv and applied to the
   #    generated units in run_podlet.
-  #  - profiles are dropped: every service gets a unit, and a host enables only
-  #    the units it wants (systemctl enable/start).
+  #  - profiles are dropped: every service gets a unit.
   # All profiles are included, so services in disabled profiles get units too.
   #  - the "name: <project>_<network>" that Compose adds to every network and volume.
   # Also drop null/empty fields that only appear in the JSON output.
@@ -492,6 +491,25 @@ apply_dependency_conditions() {
   done <"$WORK/deps.tsv"
 }
 
+# Docker starts containers with "restart: always" or "unless-stopped" again when
+# the daemon starts, i.e. at boot. podlet turns both into Restart=always, which
+# only restarts a container that exits while it runs; a Quadlet unit starts at
+# boot only with an [Install] section (it cannot be "systemctl enable"d). So add
+# one to those services. default.target is the boot target of the user manager
+# (rootless); multi-user.target that of the system manager (rootful). Services
+# with "on-failure" or "no" do not start at boot, as with Docker.
+apply_restart_policies() {
+  local svc f
+  while IFS= read -r svc; do
+    f="$WORK/out/$svc.container"
+    [[ -f "$f" ]] || die "No unit $svc.container was generated for service '$svc'." \
+      "Its restart policy needs an [Install] section; check how podlet names this service's file."
+    inject_line "$f" Install "WantedBy=multi-user.target default.target"
+  done < <(jq -r '.services | to_entries[]
+      | select(.value.restart == "always" or .value.restart == "unless-stopped")
+      | .value.container_name // .key' "$WORK/resolved.json")
+}
+
 # podlet stops at the first error. Convert every service on its own and print
 # all errors, grouped by cause, so one run shows everything that needs fixing.
 report_podlet_errors() {
@@ -570,6 +588,7 @@ run_podlet() {
       "Then run:  scripts/quadlet.sh generate"
   fi
   apply_dependency_conditions
+  apply_restart_policies
   local f files=("$WORK/out"/$UNIT_GLOB)
   ((${#files[@]})) || die "podlet produced no unit files." "podlet output:" "$(cat "$WORK/podlet.out")"
   for f in "${files[@]}"; do

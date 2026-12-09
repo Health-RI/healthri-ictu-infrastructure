@@ -18,4 +18,7 @@ Volume=./config/hub-repo/conf/config.json:/usr/verticles/conf/config.json
 Volume=./config/hub-repo/profiles/healthdcatap:/usr/verticles/profiles/healthdcatap
 
 [Service]
-Restart=on-failure
+Restart=always
+
+[Install]
+WantedBy=multi-user.target default.target
