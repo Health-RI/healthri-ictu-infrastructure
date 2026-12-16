@@ -38,6 +38,7 @@ Edit the vault, run `playbooks/secrets.yml` again. Only the files whose content 
 | `stack_secrets_virtuoso_dba_password` | required | `dba` password of virtuoso. |
 | `stack_secrets_shadow_virtuoso_dba_password` | required | `dba` password of shadow-virtuoso. |
 | `stack_secrets_es_password` | required | hub-search to OpenSearch. |
+| `stack_secrets_mqa_api_key` | `""` (optional) | hub-repo to the metadata quality service. Its services are not in this stack and `HDEU_MQA_CONFIG` is off; set it when you enable them. |
 | `stack_secrets_src` | `quadlet_stack_src` or `/opt/stack` | The checkout on the host. |
 | `stack_secrets_dir` | `<src>/secrets` | Where the files go. |
 | `stack_secrets_repo_root` | `<playbook_dir>/../..` | This repository on the control node, where the `*.j2` templates are read. |

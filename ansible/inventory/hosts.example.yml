@@ -23,3 +23,5 @@ quadlet_hosts:
       stack_secrets_virtuoso_dba_password: "{{ vault_virtuoso_dba_password }}"
       stack_secrets_shadow_virtuoso_dba_password: "{{ vault_shadow_virtuoso_dba_password }}"
       stack_secrets_es_password: "{{ vault_es_password }}"
+      # Optional, only when the metadata quality services are enabled:
+      # stack_secrets_mqa_api_key: "{{ vault_mqa_api_key }}"

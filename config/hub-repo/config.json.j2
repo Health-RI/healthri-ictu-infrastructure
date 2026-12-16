@@ -24,6 +24,12 @@
     "metricsPipeName": "metrics",
     "history": false
   },
+  "HDEU_MQA_CONFIG": {
+    "enabled": false,
+    "url": "http://hdeu-mqa-core:8080",
+    "apiKey": {{ stack_secrets_mqa_api_key | to_json }},
+    "timeoutMs": 5000
+  },
   "PIVEAU_HUB_SEARCH_SERVICE": {
     "enabled": true,
     "url": "hdeu-hub-search",

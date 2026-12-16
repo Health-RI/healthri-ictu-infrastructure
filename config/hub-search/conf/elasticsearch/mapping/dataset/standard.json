@@ -4094,10 +4094,33 @@
       "type": "keyword",
       "ignore_above": 8191
     },
+    "quality_annotations": {
+      "properties": {
+        "type": {
+          "type": "keyword",
+          "ignore_above": 8191
+        },
+        "body": {
+          "type": "keyword",
+          "ignore_above": 8191
+        },
+        "motivated_by": {
+          "type": "keyword",
+          "ignore_above": 8191
+        }
+      }
+    },
     "quality_meas": {
       "properties": {
         "scoring": {
           "type": "integer"
+        },
+        "score": {
+          "type": "scaled_float",
+          "scaling_factor": 10
+        },
+        "rating": {
+          "type": "keyword"
         }
       }
     },

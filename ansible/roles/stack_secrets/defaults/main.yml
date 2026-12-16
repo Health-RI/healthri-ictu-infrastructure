@@ -28,3 +28,7 @@ stack_secrets_upload_api_key: ""            # hub-repo -> data upload service
 stack_secrets_virtuoso_dba_password: ""     # dba password of virtuoso (see the README before rotating)
 stack_secrets_shadow_virtuoso_dba_password: ""  # dba password of shadow-virtuoso
 stack_secrets_es_password: ""               # hub-search -> OpenSearch
+
+# Optional: the metadata quality services (hdeu-mqa-*) are not part of this stack
+# and hub-repo's HDEU_MQA_CONFIG is switched off. Set the key when you enable them.
+stack_secrets_mqa_api_key: ""
