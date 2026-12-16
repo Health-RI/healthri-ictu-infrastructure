@@ -32,3 +32,20 @@ stack_secrets_es_password: ""               # hub-search -> OpenSearch
 # Optional: the metadata quality services (hdeu-mqa-*) are not part of this stack
 # and hub-repo's HDEU_MQA_CONFIG is switched off. Set the key when you enable them.
 stack_secrets_mqa_api_key: ""
+
+# Not secret, but per host like the secrets: the public address of the portal
+# (scheme and host, no path), e.g. https://catalogus.hdab-nl.eu. The
+# portal's browser code calls the APIs on addresses under it, so the reverse proxy
+# in front of the stack must route these paths:
+#   /                        -> hdeu-hub-ui (8080)
+#   /hub/api/search/         -> hdeu-hub-search (8082)
+#   /hub/api/repo/           -> hdeu-hub-repo (9080)
+#   /api/virtuoso/sparql     -> virtuoso (8890, /sparql)
+# Empty: the portal calls the APIs on their published ports on localhost, which
+# only works in a browser on the host itself (local development).
+stack_secrets_public_url: ""
+
+# Extra or different hub-ui variables for this host (name -> value). They override
+# the addresses built from stack_secrets_public_url, e.g.
+#   stack_secrets_hub_ui_env: {VITE_CSP_MODE: enforce}
+stack_secrets_hub_ui_env: {}

@@ -1,0 +1,21 @@
+---
+# The portal's addresses, built from stack_secrets_public_url (see defaults/main.yml).
+# Empty public address: the APIs on their published ports on localhost, and the
+# starter kit's healthdata-local.com for the services that are not in this stack.
+__stack_secrets_base: "{{ stack_secrets_public_url | regex_replace('/+$', '') }}"
+__stack_secrets_other: "{{ __stack_secrets_base or 'http://healthdata-local.com' }}"
+__stack_secrets_hub_ui_urls:
+  # Part of this stack.
+  VITE_API_BASE_URL: "{{ (__stack_secrets_base ~ '/hub/api/search/') if __stack_secrets_base else 'http://localhost:8082/' }}"
+  VITE_API_HUB_URL: "{{ (__stack_secrets_base ~ '/hub/api/repo/') if __stack_secrets_base else 'http://localhost:9080/' }}"
+  VITE_API_SPARQL_URL: "{{ (__stack_secrets_base ~ '/api/virtuoso/sparql') if __stack_secrets_base else 'http://localhost:8890/sparql' }}"
+  # Not part of this stack. On a public host they point at the portal's own host, where they
+  # fail on their own, instead of at http://healthdata-local.com, which an https page may not call.
+  VITE_API_QUALITY_BASE_URL: "{{ __stack_secrets_other }}/mqa/api/"
+  VITE_API_SIMILARITY_BASE_URL: "{{ __stack_secrets_other }}/mqa/api/similarities/"
+  VITE_API_FILE_UPLOAD_URL: "{{ __stack_secrets_other }}/hub/api/store/"
+  VITE_API_CORSPROXY_API_URL: "{{ __stack_secrets_other }}/geoviewer/proxy"
+  VITE_DATA_ACCESS_URL: "{{ __stack_secrets_other }}/healthData"
+  VITE_DATA_AUTH_URL: "{{ __stack_secrets_other }}/auth/api"
+  VITE_STATISTICS_URL: "{{ __stack_secrets_other }}/catalogue-statistics/api"
+__stack_secrets_hub_ui_env: "{{ __stack_secrets_hub_ui_urls | combine(stack_secrets_hub_ui_env) }}"

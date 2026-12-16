@@ -170,11 +170,13 @@ services:
       timeout: 5s
       retries: 6
 
-  # Piveau hub-ui: the catalogue portal. Its browser code calls the APIs directly on their published
-  # ports (there is no reverse proxy), so the defaults below only work in a browser on the host
-  # itself; set the host's real address in a drop-in (quadlet/hdeu-hub-ui.container.d/*.conf).
-  # The URLs of services outside this stack are kept, so the portal pages that use them fail on
-  # their own instead of the portal as a whole.
+  # Piveau hub-ui: the catalogue portal. Its browser code calls the APIs itself, so it needs their
+  # public addresses. Those differ per host and come from ./secrets/hub-ui.env, which
+  # ansible/playbooks/secrets.yml writes from stack_secrets_public_url (see
+  # ansible/roles/stack_secrets/README.md); without a public address it holds the APIs' published
+  # ports on localhost, which only work in a browser on the host itself. The services outside this
+  # stack get addresses too, so the portal pages that use them fail on their own instead of the
+  # portal as a whole.
   hdeu-hub-ui:
     image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-ui:sha-fbe5efd
     container_name: hdeu-hub-ui
@@ -188,19 +190,9 @@ services:
       piveau-nw: {}
     environment:
       - JAVA_OPTS=-Xms300m -Xmx1g
-      # Part of this stack: hub-search, hub-repo and virtuoso, on their published ports.
-      - VITE_API_BASE_URL=${VITE_API_BASE_URL:-http://localhost:8082/}
-      - VITE_API_HUB_URL=${VITE_API_HUB_URL:-http://localhost:9080/}
-      - VITE_API_SPARQL_URL=${VITE_API_SPARQL_URL:-http://localhost:8890/sparql}
-      # Not part of this stack.
-      - VITE_API_QUALITY_BASE_URL=${VITE_API_QUALITY_BASE_URL:-http://healthdata-local.com/mqa/api/}
-      - VITE_API_SIMILARITY_BASE_URL=${VITE_API_SIMILARITY_BASE_URL:-http://healthdata-local.com/mqa/api/similarities/}
-      - VITE_API_FILE_UPLOAD_URL=${VITE_API_FILE_UPLOAD_URL:-http://healthdata-local.com/hub/api/store/}
-      - VITE_API_CORSPROXY_API_URL=${VITE_API_CORSPROXY_API_URL:-http://healthdata-local.com/geoviewer/proxy}
-      - VITE_DATA_ACCESS_URL=${VITE_DATA_ACCESS_URL:-http://healthdata-local.com/healthData}
-      - VITE_DATA_AUTH_URL=${VITE_DATA_AUTH_URL:-http://healthdata-local.com/auth/api}
-      - VITE_STATISTICS_URL=${VITE_STATISTICS_URL:-http://healthdata-local.com/catalogue-statistics/api}
-      # External services.
+      # The addresses of the APIs are in ./secrets/hub-ui.env (env_file below); a variable set here
+      # would override the file.
+      # External services, the same on every host.
       - VITE_API_GAZETTEER_BASE_URL=${VITE_API_GAZETTEER_BASE_URL:-https://data.europa.eu/api/hub/search/gazetteer/}
       - VITE_API_CATALOG_BASE_URL=${VITE_API_CATALOG_BASE_URL:-https://europeandataportal.eu/}
       # Drupal CMS address the portal loads its editorial pages (home, documentation, glossary,
@@ -209,6 +201,9 @@ services:
       - VITE_API_DRUPAL_VISIBILITY_FLAG=true
       - VITE_DS_DETAILS_CODE_VALUES_CUTOFF=1
       - VITE_LOCK_INACTIVITY_WARNING_MS=${VITE_LOCK_INACTIVITY_WARNING_MS:-1800000}
+    # The APIs' addresses for this host. Written by ansible/playbooks/secrets.yml; never committed.
+    env_file:
+      - ./secrets/hub-ui.env
     healthcheck:
       # Same check as hdeu-hub-repo: healthy once it answers on HTTP, with any HTTP status.
       test: ["CMD-SHELL", "curl -s -o /dev/null http://localhost:8080/ || wget -S -O /dev/null http://localhost:8080/ 2>&1 | grep -q HTTP/"]
