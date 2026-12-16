@@ -2,7 +2,7 @@
 
 Writes the stack's secrets (API keys, passwords) to the host and restarts the services that use a secret that changed. Uses only `ansible.builtin`.
 
-The deploy workflow runs on the host without Ansible Vault, so secrets cannot come from it. Run this role from a control node, where the vault is available; the host keeps the result in `<quadlet_stack_src>/secrets/` (git-ignored, directories `0700`, files `0600`). The Quadlet units read from there; the `quadlet_stack` role pins `./secrets/...` to the checkout like it does for other bind mounts.
+The deploy workflow runs on the host without Ansible Vault, so secrets cannot come from it. Run this role from a control node, where the vault is available; the host keeps the result in `<quadlet_stack_src>/secrets/` (git-ignored, directories `0700`, files `0644`: the containers run as a non-root user and could not read `0600` files; other host users cannot get past the `0700` directories). The Quadlet units read from there; the `quadlet_stack` role pins `./secrets/...` to the checkout like it does for other bind mounts.
 
 ## What it writes
 
@@ -41,7 +41,7 @@ Edit the vault, run `playbooks/secrets.yml` again. Only the files whose content 
 | `stack_secrets_src` | `quadlet_stack_src` or `/opt/stack` | The checkout on the host. |
 | `stack_secrets_dir` | `<src>/secrets` | Where the files go. |
 | `stack_secrets_repo_root` | `<playbook_dir>/../..` | This repository on the control node, where the `*.j2` templates are read. |
-| `stack_secrets_file_mode` | `"0600"` | File mode. A container that runs as a non-root user inside the container cannot read `0600` files owned by `stack`; use `"0644"` then (the directories stay `0700`). |
+| `stack_secrets_file_mode` | `"0644"` | File mode. The containers run as a non-root user inside the container (hub-search as uid 999), so `0600` files owned by `stack` are unreadable to them. |
 | `stack_secrets_restart` | `true` | Restart services whose secrets changed. |
 
 The playbook reads `quadlet_stack_user` and `quadlet_stack_hosts` like `deploy.yml`.
