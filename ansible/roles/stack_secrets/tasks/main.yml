@@ -1,0 +1,103 @@
+---
+# Writes the secrets of the stack to <stack_secrets_dir> and restarts the
+# services whose secrets changed. Runs as the user that owns the containers
+# (become_user), like the quadlet_stack role.
+
+- name: Check that every secret is set
+  ansible.builtin.assert:
+    that:
+      - lookup('ansible.builtin.vars', item, default='') | length > 0
+      - "'\\n' not in lookup('ansible.builtin.vars', item, default='')"
+    fail_msg: >-
+      {{ item }} is empty or contains a newline. Set it in the inventory, from Ansible Vault
+      (see roles/stack_secrets/README.md).
+    quiet: true
+  loop:
+    - stack_secrets_hub_repo_api_key
+    - stack_secrets_hub_search_api_key
+    - stack_secrets_translation_api_key
+    - stack_secrets_upload_api_key
+    - stack_secrets_virtuoso_dba_password
+    - stack_secrets_shadow_virtuoso_dba_password
+    - stack_secrets_es_password
+  no_log: true
+
+- name: Set deployment mode
+  ansible.builtin.set_fact:
+    __stack_secrets_rootless: "{{ ansible_facts.user_uid | int != 0 }}"
+    __stack_secrets_scope: "{{ (ansible_facts.user_uid | int != 0) | ternary('user', 'system') }}"
+    # systemctl --user needs the user manager's runtime dir, which a non-login
+    # session (SSH with become) does not set.
+    __stack_secrets_env: >-
+      {{ (ansible_facts.user_uid | int != 0) | ternary({
+           'XDG_RUNTIME_DIR': '/run/user/' ~ ansible_facts.user_uid,
+           'DBUS_SESSION_BUS_ADDRESS': 'unix:path=/run/user/' ~ ansible_facts.user_uid ~ '/bus'
+         }, {}) }}
+
+- name: Create the secrets directories
+  ansible.builtin.file:
+    path: "{{ stack_secrets_dir }}/{{ item }}"
+    state: directory
+    mode: "0700"
+  loop: ["", hub-repo, hub-search]
+
+# One file per service, so a rotation restarts only the services that use it.
+- name: Write the environment files
+  ansible.builtin.copy:
+    dest: "{{ stack_secrets_dir }}/{{ item.file }}"
+    content: "{{ item.content }}\n"
+    mode: "{{ stack_secrets_file_mode }}"
+  loop:
+    - file: virtuoso.env
+      content: "DBA_PASSWORD={{ stack_secrets_virtuoso_dba_password }}"
+      services: [virtuoso]
+    - file: shadow-virtuoso.env
+      content: "DBA_PASSWORD={{ stack_secrets_shadow_virtuoso_dba_password }}"
+      services: [shadow-virtuoso]
+    - file: hub-repo.env
+      content: |-
+        HUB_REPO_API_KEY={{ stack_secrets_hub_repo_api_key }}
+        VIRTUOSO_CONFIG_PASS={{ stack_secrets_virtuoso_dba_password }}
+        SHADOW_VIRTUOSO_CONFIG_PASS={{ stack_secrets_shadow_virtuoso_dba_password }}
+      services: [hdeu-hub-repo]
+  loop_control:
+    label: "{{ item.file }}"
+  register: __stack_secrets_env_files
+  no_log: true
+
+- name: Render the config files
+  ansible.builtin.template:
+    src: "{{ stack_secrets_repo_root }}/config/{{ item.service }}/config.json.j2"
+    dest: "{{ stack_secrets_dir }}/{{ item.service }}/config.json"
+    mode: "{{ stack_secrets_file_mode }}"
+    validate: "{{ ansible_facts.python.executable }} -m json.tool %s"
+  loop:
+    - service: hub-repo
+      services: [hdeu-hub-repo]
+    - service: hub-search
+      services: [hdeu-hub-search]
+  loop_control:
+    label: "{{ item.service }}/config.json"
+  register: __stack_secrets_configs
+  no_log: true
+
+- name: Work out which services use a secret that changed
+  ansible.builtin.set_fact:
+    __stack_secrets_changed_services: >-
+      {{ (__stack_secrets_env_files.results + __stack_secrets_configs.results)
+         | selectattr('changed') | map(attribute='item.services') | flatten | unique | sort }}
+
+- name: Show what changed
+  ansible.builtin.debug:
+    msg: "Secrets changed for: {{ __stack_secrets_changed_services | join(', ') | default('nothing', true) }}"
+
+# try-restart only restarts a service that is running, so a first run, before
+# the stack is deployed, starts nothing.
+- name: Restart the services that use a changed secret
+  ansible.builtin.command: # noqa: command-instead-of-module
+    cmd: >-
+      systemctl {{ (__stack_secrets_scope == 'user') | ternary('--user ', '') }}try-restart {{ item }}.service
+  environment: "{{ __stack_secrets_env }}"
+  loop: "{{ __stack_secrets_changed_services }}"
+  changed_when: true
+  when: stack_secrets_restart | bool

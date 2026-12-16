@@ -4,7 +4,7 @@
 
 [Container]
 ContainerName=shadow-virtuoso
-Environment=DBA_PASSWORD=dba
+EnvironmentFile=./secrets/shadow-virtuoso.env
 HealthCmd=["wget","-q","-O","/dev/null","http://localhost:8890/sparql?query=ASK%%7B%%7D"]
 HealthInterval=10s
 HealthRetries=6

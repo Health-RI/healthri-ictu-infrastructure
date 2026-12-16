@@ -14,3 +14,12 @@ quadlet_hosts:
       forgejo_runner_uuid: 00000000-0000-0000-0000-000000000000
       forgejo_runner_token: "{{ vault_forgejo_runner_token }}"
       forgejo_runner_binary: /path/on/control/node/forgejo-runner
+      # Secrets (playbooks/secrets.yml); keep the values in Ansible Vault,
+      # see roles/stack_secrets/README.md.
+      stack_secrets_hub_repo_api_key: "{{ vault_hub_repo_api_key }}"
+      stack_secrets_hub_search_api_key: "{{ vault_hub_search_api_key }}"
+      stack_secrets_translation_api_key: "{{ vault_translation_api_key }}"
+      stack_secrets_upload_api_key: "{{ vault_upload_api_key }}"
+      stack_secrets_virtuoso_dba_password: "{{ vault_virtuoso_dba_password }}"
+      stack_secrets_shadow_virtuoso_dba_password: "{{ vault_shadow_virtuoso_dba_password }}"
+      stack_secrets_es_password: "{{ vault_es_password }}"
