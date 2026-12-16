@@ -4,7 +4,8 @@
 
 [Container]
 ContainerName=hdeu-hub-ui
-Environment="JAVA_OPTS=-Xms300m -Xmx1g" VITE_API_BASE_URL=http://localhost:8082/ VITE_API_CATALOG_BASE_URL=https://europeandataportal.eu/ VITE_API_CORSPROXY_API_URL=http://healthdata-local.com/geoviewer/proxy VITE_API_DRUPAL_URL=https://health-data-drupal.acceptance.data.health.europa.eu/ VITE_API_DRUPAL_VISIBILITY_FLAG=true VITE_API_FILE_UPLOAD_URL=http://healthdata-local.com/hub/api/store/ VITE_API_GAZETTEER_BASE_URL=https://data.europa.eu/api/hub/search/gazetteer/ VITE_API_HUB_URL=http://localhost:9080/ VITE_API_QUALITY_BASE_URL=http://healthdata-local.com/mqa/api/ VITE_API_SIMILARITY_BASE_URL=http://healthdata-local.com/mqa/api/similarities/ VITE_API_SPARQL_URL=http://localhost:8890/sparql VITE_DATA_ACCESS_URL=http://healthdata-local.com/healthData VITE_DATA_AUTH_URL=http://healthdata-local.com/auth/api VITE_DS_DETAILS_CODE_VALUES_CUTOFF=1 VITE_LOCK_INACTIVITY_WARNING_MS=1800000 VITE_STATISTICS_URL=http://healthdata-local.com/catalogue-statistics/api
+Environment="JAVA_OPTS=-Xms300m -Xmx1g" VITE_API_CATALOG_BASE_URL=https://europeandataportal.eu/ VITE_API_DRUPAL_URL=https://health-data-drupal.acceptance.data.health.europa.eu/ VITE_API_DRUPAL_VISIBILITY_FLAG=true VITE_API_GAZETTEER_BASE_URL=https://data.europa.eu/api/hub/search/gazetteer/ VITE_DS_DETAILS_CODE_VALUES_CUTOFF=1 VITE_LOCK_INACTIVITY_WARNING_MS=1800000
+EnvironmentFile=./secrets/hub-ui.env
 HealthCmd=curl -s -o /dev/null http://localhost:8080/ || wget -S -O /dev/null http://localhost:8080/ 2>&1 | grep -q HTTP/
 HealthInterval=10s
 HealthRetries=6

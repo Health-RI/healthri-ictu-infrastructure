@@ -11,7 +11,7 @@ Container stacks for Health-RI services. You write them in Docker Compose; the h
 ```
 docker-compose.yml    # the source of truth
 config/               # files bind-mounted into the containers (copied from healthdata-eu-catalogue-poc); *.j2 are templates for files with secrets
-secrets/              # git-ignored; on the hosts, written by ansible/playbooks/secrets.yml (API keys, passwords)
+secrets/              # git-ignored; on the hosts, written by ansible/playbooks/secrets.yml (API keys, passwords, the portal's public address)
 quadlet/              # Podman Quadlet units GENERATED from docker-compose.yml, plus hand-written drop-ins (*.d/)
 scripts/quadlet.sh    # generates and checks quadlet/ and .env.example
 ansible/              # Ansible roles + playbooks (deploy the stack, set up the runner), with Molecule tests
@@ -82,7 +82,7 @@ The role uses only `ansible.builtin`, so hosts and control nodes need `ansible-c
 
 ### Secrets
 
-API keys and passwords are not in the repository. The units read them from `secrets/` in the checkout (git-ignored): `EnvironmentFile=./secrets/*.env`, and config files rendered from the `config/**/config.json.j2` templates. The values live in Ansible Vault; `ansible/playbooks/secrets.yml` writes them to the host and restarts the services that use a changed one. Run it from a control node before the first deployment, and again to rotate a secret. See [`ansible/roles/stack_secrets`](ansible/roles/stack_secrets/README.md).
+API keys and passwords are not in the repository. The units read them from `secrets/` in the checkout (git-ignored): `EnvironmentFile=./secrets/*.env`, and config files rendered from the `config/**/config.json.j2` templates. The values live in Ansible Vault; `ansible/playbooks/secrets.yml` writes them to the host and restarts the services that use a changed one. Run it from a control node before the first deployment, and again to rotate a secret. It also writes `secrets/hub-ui.env`, the portal's addresses for the APIs, built from the host's `stack_secrets_public_url`. See [`ansible/roles/stack_secrets`](ansible/roles/stack_secrets/README.md).
 
 ### Automatic deployment from Forgejo
 

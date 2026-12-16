@@ -22,6 +22,16 @@
     - stack_secrets_es_password
   no_log: true
 
+- name: Check the public address
+  ansible.builtin.assert:
+    that:
+      - stack_secrets_public_url is match('^$|^https?://[^/\\s]+/?$')
+      - stack_secrets_hub_ui_env is mapping
+    fail_msg: >-
+      stack_secrets_public_url must be empty or a scheme and host without a path
+      (e.g. https://catalogus.hdab-nl.eu); stack_secrets_hub_ui_env must be a mapping.
+    quiet: true
+
 - name: Set deployment mode
   ansible.builtin.set_fact:
     __stack_secrets_rootless: "{{ ansible_facts.user_uid | int != 0 }}"
@@ -60,6 +70,12 @@
         VIRTUOSO_CONFIG_PASS={{ stack_secrets_virtuoso_dba_password }}
         SHADOW_VIRTUOSO_CONFIG_PASS={{ stack_secrets_shadow_virtuoso_dba_password }}
       services: [hdeu-hub-repo]
+    - file: hub-ui.env
+      content: |-
+        {% for name, value in __stack_secrets_hub_ui_env | dictsort %}
+        {{ name }}={{ value }}
+        {% endfor %}
+      services: [hdeu-hub-ui]
   loop_control:
     label: "{{ item.file }}"
   register: __stack_secrets_env_files
