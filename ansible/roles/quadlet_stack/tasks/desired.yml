@@ -25,14 +25,14 @@
               | zip(__quadlet_stack_slurped.results | map(attribute='content') | map('b64decode'))) }}
 
 # Quadlet resolves a relative bind-mount source (Volume=./config/x:/y) against the
-# directory the unit is installed in, not against the checkout. Pin those to this
-# checkout, like the build paths below.
+# directory the unit is installed in, not against the checkout. Pin those, and
+# EnvironmentFile=./secrets/x.env, to this checkout, like the build paths below.
 - name: Pin relative bind mounts to this checkout
   ansible.builtin.set_fact:
     __quadlet_stack_desired: >-
       {{ __quadlet_stack_desired | combine({
            item: __quadlet_stack_desired[item]
-                 | regex_replace('(?m)^Volume=\./', 'Volume=' ~ (quadlet_stack_src | regex_replace('/+$', '')) ~ '/')
+                 | regex_replace('(?m)^(Volume|EnvironmentFile)=\./', '\\1=' ~ (quadlet_stack_src | regex_replace('/+$', '')) ~ '/')
          }) }}
   loop: "{{ __quadlet_stack_desired.keys() | select('match', '^[^/]+[.]container$') | sort }}"
 

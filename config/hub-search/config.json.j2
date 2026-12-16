@@ -48,10 +48,10 @@
     "relative_path_search": "/data/search",
     "relative_path_datasets_api_endpoint": "/api/hub/search/datasets/"
   },
-  "PIVEAU_HUB_SEARCH_API_KEY": "a92b814f-63f8-4a5d-abc7-8710de0d2e86",
+  "PIVEAU_HUB_SEARCH_API_KEY": {{ stack_secrets_hub_search_api_key | to_json }},
   "PIVEAU_HUB_SEARCH_ES_CONFIG": {
     "user": "elastic",
-    "password": "5gRyp&XfJ9g@ETAY",
+    "password": {{ stack_secrets_es_password | to_json }},
     "host": "opensearch",
     "port": 9200,
     "circuitBreakerTries": 10,

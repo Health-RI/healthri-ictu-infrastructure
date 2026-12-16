@@ -25,3 +25,6 @@ ansible/inventory/hosts.yml
 
 # Python virtualenv for the Ansible tooling
 .venv/
+
+# Mount point podman creates under the bind-mounted conf dir; the real file is rendered into secrets/
+config/hub-search/conf/config.json

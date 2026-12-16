@@ -199,11 +199,13 @@ resolve_compose() {
   info "Resolving $COMPOSE_FILE with the derived variables"
   if ! env -i PATH="$PATH" HOME="$HOME" \
     "${COMPOSE_BIN[@]}" -f "$COMPOSE_FILE" --profile '*' --env-file "$WORK/env.example" \
-    config --no-path-resolution --format json >"$WORK/raw.json" 2>"$WORK/compose.err"; then
+    config --no-path-resolution --no-env-resolution --format json >"$WORK/raw.json" 2>"$WORK/compose.err"; then
     cat "$WORK/compose.err" >&2
     die "docker compose could not parse $COMPOSE_FILE (see message above)." \
       "Fix $COMPOSE_FILE first; 'docker compose config' must succeed."
   fi
+  # --no-env-resolution keeps env_file: as a reference. Compose would otherwise read the
+  # files (which hold secrets and do not exist here) and inline them into environment:.
   # Undo two things 'docker compose config' adds that podlet cannot convert:
   #  - ports in long form with the Swarm-only default "mode: ingress";
   #  - the implicit "default" network with "name: <project>_default". It becomes
@@ -407,7 +409,11 @@ validate_compose() {
   # source must be committed in this repository, and must start with "./".
   local src
   while IFS=$'\x1f' read -r svc src; do
-    if [[ "$src" != ./* ]]; then
+    # ./secrets/ is the exception: the files there hold secrets, so they are not in the
+    # repository. ansible/playbooks/secrets.yml writes them on the host.
+    if [[ "$src" == ./secrets/* ]]; then
+      continue
+    elif [[ "$src" != ./* ]]; then
       problems+=(
         "Service '$svc' mounts '$src', which is outside this repository."
         "  Fix: in $COMPOSE_FILE, mount a path inside the repository, starting with './'."

@@ -15,6 +15,7 @@ LogOpt=max-size=50m
 Network=piveau-nw.network:
 PublishPort=8082:8080/tcp
 Volume=./config/hub-search/conf:/usr/verticles/conf
+Volume=./secrets/hub-search/config.json:/usr/verticles/conf/config.json
 
 [Service]
 Restart=always
