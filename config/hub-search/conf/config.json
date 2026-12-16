@@ -72,6 +72,10 @@
             "field": "quality_meas.scoring"
           },
           {
+            "name": "score",
+            "field": "quality_meas.score"
+          },
+          {
             "name": "temporal",
             "field": "temporal"
           },
@@ -194,6 +198,17 @@
                 "to": 121
               }
             ]
+          },
+          {
+            "name": "rating",
+            "title": "Quality rating",
+            "path": "quality_meas.rating",
+            "plain": true,
+            "item_titles": {
+              "excellent": "Excellent",
+              "good": "Good",
+              "sufficient": "Sufficient"
+            }
           },
           {
             "name": "format",

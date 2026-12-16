@@ -63,10 +63,11 @@ services:
 
   # Piveau hub-repo: the catalogue API. Stores everything in virtuoso and shadow-virtuoso and
   # restarts until both are reachable. Sends every change to hdeu-hub-search for indexing.
-  # Translation is switched off in config/hub-repo/conf/config.json, and the data upload service
-  # (hub-store) is not part of this stack: only file uploads need it.
+  # Translation and the metadata quality notifications (HDEU_MQA_CONFIG, for hdeu-mqa-core) are
+  # switched off in config/hub-repo/conf/config.json, and the data upload service (hub-store) is
+  # not part of this stack: only file uploads need it.
   hdeu-hub-repo:
-    image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-repo:sha-3169de4
+    image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-repo:sha-fbe5efd
     container_name: hdeu-hub-repo
     restart: unless-stopped
     logging:
@@ -136,7 +137,7 @@ services:
   # Piveau hub-search: indexes what hub-repo stores into opensearch and serves the search API.
   # Restarts until opensearch is reachable.
   hdeu-hub-search:
-    image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-search:sha-fafcdf6
+    image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-search:sha-fbe5efd
     container_name: hdeu-hub-search
     restart: unless-stopped
     logging:
@@ -171,7 +172,7 @@ services:
   # The URLs of services outside this stack are kept, so the portal pages that use them fail on
   # their own instead of the portal as a whole.
   hdeu-hub-ui:
-    image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-ui:sha-fafcdf6
+    image: ghcr.io/health-ri/healthdata-eu-catalogue-poc/hdeu-hub-ui:sha-fbe5efd
     container_name: hdeu-hub-ui
     restart: unless-stopped
     logging:
@@ -188,7 +189,7 @@ services:
       - VITE_API_HUB_URL=${VITE_API_HUB_URL:-http://localhost:9080/}
       - VITE_API_SPARQL_URL=${VITE_API_SPARQL_URL:-http://localhost:8890/sparql}
       # Not part of this stack.
-      - VITE_API_QUALITY_BASE_URL=${VITE_API_QUALITY_BASE_URL:-http://healthdata-local.com/mqa/api/cache/}
+      - VITE_API_QUALITY_BASE_URL=${VITE_API_QUALITY_BASE_URL:-http://healthdata-local.com/mqa/api/}
       - VITE_API_SIMILARITY_BASE_URL=${VITE_API_SIMILARITY_BASE_URL:-http://healthdata-local.com/mqa/api/similarities/}
       - VITE_API_FILE_UPLOAD_URL=${VITE_API_FILE_UPLOAD_URL:-http://healthdata-local.com/hub/api/store/}
       - VITE_API_CORSPROXY_API_URL=${VITE_API_CORSPROXY_API_URL:-http://healthdata-local.com/geoviewer/proxy}

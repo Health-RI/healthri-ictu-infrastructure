@@ -4,7 +4,7 @@ Container stacks for Health-RI services. You write them in Docker Compose; the h
 
 ## The stack
 
-`docker-compose.yml` runs a bare Piveau catalogue, built up one service per pull request so that every step is deployed on its own. It holds only what the catalogue itself needs, without connecting services (EU exchange, access, auth, mail, translation, statistics, CMS, reverse proxy). The rules at the top of `docker-compose.yml` apply to every service: no `depends_on` (a service that needs another restarts until it is reachable), a healthcheck on each one, and a single network.
+`docker-compose.yml` runs a bare Piveau catalogue (HealthData@EU Release 9, images built by `healthdata-eu-catalogue-poc`), built up one service per pull request so that every step is deployed on its own. It holds only what the catalogue itself needs, without connecting services (EU exchange, access, auth, mail, translation, statistics, CMS, reverse proxy). The rules at the top of `docker-compose.yml` apply to every service: no `depends_on` (a service that needs another restarts until it is reachable), a healthcheck on each one, and a single network.
 
 ## Layout
 
