@@ -1,0 +1,16 @@
+# Minimal catalogue for scripts/metadata.sh catalogue put. hub-repo replaces the subject URI with
+# its own (<baseUri>/catalogues/<catalogue-id>), so <> is fine here.
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix dct:  <http://purl.org/dc/terms/> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+
+<>
+    a dcat:Catalog ;
+    dct:type "dcat-ap" ;
+    dct:title "HDAB-NL test catalogue"@en ;
+    dct:description "Test catalogue for trying out the add, update and delete process for data holders."@en ;
+    dct:language <http://publications.europa.eu/resource/authority/language/ENG> ;
+    dct:publisher [
+        a foaf:Agent ;
+        foaf:name "Health-RI"
+    ] .
