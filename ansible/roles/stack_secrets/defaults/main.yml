@@ -9,9 +9,10 @@ stack_secrets_dir: "{{ stack_secrets_src }}/secrets"
 # templates found there.
 stack_secrets_repo_root: "{{ playbook_dir }}/../.."
 
-# File mode of the written files. Containers that run as a non-root user inside
-# the container cannot read 0600 files owned by the stack user; use "0644" then.
-stack_secrets_file_mode: "0600"
+# File mode of the written files. The images run as a non-root user (hub-search as
+# uid 999), which cannot read 0600 files owned by the stack user. The directories
+# are 0700, so other users on the host still cannot reach the files.
+stack_secrets_file_mode: "0644"
 
 # Restart the services that use a secret that changed. Turn off to restart them
 # yourself (for example in a maintenance window).
