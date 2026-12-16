@@ -4,7 +4,7 @@
 
 [Container]
 ContainerName=hdeu-hub-ui
-Environment="JAVA_OPTS=-Xms300m -Xmx1g" VITE_API_CATALOG_BASE_URL=https://europeandataportal.eu/ VITE_API_DRUPAL_URL=https://health-data-drupal.acceptance.data.health.europa.eu/ VITE_API_DRUPAL_VISIBILITY_FLAG=true VITE_API_GAZETTEER_BASE_URL=https://data.europa.eu/api/hub/search/gazetteer/ VITE_DS_DETAILS_CODE_VALUES_CUTOFF=1 VITE_LOCK_INACTIVITY_WARNING_MS=1800000
+Environment="JAVA_OPTS=-Xms300m -Xmx1g" VITE_API_CATALOG_BASE_URL=https://europeandataportal.eu/ VITE_API_DRUPAL_URL=https://health-data-drupal.acceptance.data.health.europa.eu/ VITE_API_DRUPAL_VISIBILITY_FLAG=false VITE_API_GAZETTEER_BASE_URL=https://data.europa.eu/api/hub/search/gazetteer/ VITE_DS_DETAILS_CODE_VALUES_CUTOFF=1 VITE_LOCK_INACTIVITY_WARNING_MS=1800000
 EnvironmentFile=./secrets/hub-ui.env
 HealthCmd=curl -s -o /dev/null http://localhost:8080/ || wget -S -O /dev/null http://localhost:8080/ 2>&1 | grep -q HTTP/
 HealthInterval=10s

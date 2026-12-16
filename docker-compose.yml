@@ -195,10 +195,12 @@ services:
       # External services, the same on every host.
       - VITE_API_GAZETTEER_BASE_URL=${VITE_API_GAZETTEER_BASE_URL:-https://data.europa.eu/api/hub/search/gazetteer/}
       - VITE_API_CATALOG_BASE_URL=${VITE_API_CATALOG_BASE_URL:-https://europeandataportal.eu/}
-      # Drupal CMS address the portal loads its editorial pages (home, documentation, glossary,
-      # newsletter) from: the acceptance Drupal, which has the premade content.
+      # Drupal CMS for the editorial pages (home, documentation, glossary, newsletter). Switched off:
+      # the EU acceptance Drupal does not allow other sites to embed its pages (its frame-ancestors
+      # policy), so browsers refuse it here; with the flag off the portal shows its built-in pages. Set the flag to true
+      # again once there is a Drupal of our own at VITE_API_DRUPAL_URL.
       - VITE_API_DRUPAL_URL=${DRUPAL_URL:-https://health-data-drupal.acceptance.data.health.europa.eu/}
-      - VITE_API_DRUPAL_VISIBILITY_FLAG=true
+      - VITE_API_DRUPAL_VISIBILITY_FLAG=false
       - VITE_DS_DETAILS_CODE_VALUES_CUTOFF=1
       - VITE_LOCK_INACTIVITY_WARNING_MS=${VITE_LOCK_INACTIVITY_WARNING_MS:-1800000}
     # The APIs' addresses for this host. Written by ansible/playbooks/secrets.yml; never committed.
