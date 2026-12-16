@@ -29,8 +29,8 @@ services:
       piveau-nw: {}
     volumes:
       - virtuoso:/usr/local/virtuoso-opensource/var/lib/virtuoso/db
-    environment:
-      - DBA_PASSWORD=dba
+    env_file:
+      - ./secrets/virtuoso.env
     healthcheck:
       # The SPARQL endpoint answers once the database is open; no credentials needed.
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8890/sparql?query=ASK%7B%7D"]
@@ -52,8 +52,8 @@ services:
       piveau-nw: {}
     volumes:
       - shadow-virtuoso:/usr/local/virtuoso-opensource/var/lib/virtuoso/db
-    environment:
-      - DBA_PASSWORD=dba
+    env_file:
+      - ./secrets/shadow-virtuoso.env
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8890/sparql?query=ASK%7B%7D"]
       start_period: 30s
@@ -78,7 +78,7 @@ services:
     networks:
       piveau-nw: {}
     volumes:
-      - ./config/hub-repo/conf/config.json:/usr/verticles/conf/config.json
+      - ./secrets/hub-repo/config.json:/usr/verticles/conf/config.json
       - ./config/hub-repo/profiles/healthdcatap:/usr/verticles/profiles/healthdcatap
     environment:
       # Heap raised from 1g together with PIVEAU_HTTP_BODY_LIMIT below: a body of that size is
@@ -88,13 +88,14 @@ services:
       - JAVA_OPTS=-Xms300m -Xmx3g
       # 64 MB (default 20 MB), for datasets with thousands of CSVW variables.
       - PIVEAU_HTTP_BODY_LIMIT=67108864
-      - HUB_REPO_API_KEY=7c6a7c98-20e1-4915-ba0c-985b6724560b
       - VIRTUOSO_CONFIG_URL=http://virtuoso:8890
       - VIRTUOSO_CONFIG_USER=dba
-      - VIRTUOSO_CONFIG_PASS=dba
       - SHADOW_VIRTUOSO_CONFIG_URL=http://shadow-virtuoso:8890
       - SHADOW_VIRTUOSO_CONFIG_USER=dba
-      - SHADOW_VIRTUOSO_CONFIG_PASS=dba
+    # HUB_REPO_API_KEY, VIRTUOSO_CONFIG_PASS and SHADOW_VIRTUOSO_CONFIG_PASS. Written by
+    # ansible/playbooks/secrets.yml; never committed.
+    env_file:
+      - ./secrets/hub-repo.env
     healthcheck:
       # Healthy once the HTTP API answers, with any HTTP status. Uses curl or, if the image has
       # no curl, wget (whose -S prints the status line also for an error status).
@@ -149,6 +150,9 @@ services:
       piveau-nw: {}
     volumes:
       - ./config/hub-search/conf:/usr/verticles/conf
+      # Rendered by ansible/playbooks/secrets.yml from config/hub-search/config.json.j2; it holds the
+      # API key and the OpenSearch password, so it is not in the repository.
+      - ./secrets/hub-search/config.json:/usr/verticles/conf/config.json
     environment:
       # Heap raised from 1g together with PIVEAU_HUB_SEARCH_HTTP_BODY_LIMIT below - see the same
       # note on hdeu-hub-repo.

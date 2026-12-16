@@ -1,0 +1,30 @@
+---
+# Where the stack's checkout is on the host (same variable as the quadlet_stack
+# role). The secrets go in <quadlet_stack_src>/secrets/, which is git-ignored and
+# which the Quadlet units read (EnvironmentFile=./secrets/..., Volume=./secrets/...).
+stack_secrets_src: "{{ quadlet_stack_src | default('/opt/stack') }}"
+stack_secrets_dir: "{{ stack_secrets_src }}/secrets"
+
+# This repository (on the control node): the role renders the config/**/*.j2
+# templates found there.
+stack_secrets_repo_root: "{{ playbook_dir }}/../.."
+
+# File mode of the written files. The images run as a non-root user (hub-search as
+# uid 999), which cannot read 0600 files owned by the stack user. The directories
+# are 0700, so other users on the host still cannot reach the files.
+stack_secrets_file_mode: "0644"
+
+# Restart the services that use a secret that changed. Turn off to restart them
+# yourself (for example in a maintenance window).
+stack_secrets_restart: true
+
+# The secrets themselves. All are required: keep them in Ansible Vault and point
+# these variables at the vault variables in the inventory, e.g.
+#   stack_secrets_hub_repo_api_key: "{{ vault_hub_repo_api_key }}"
+stack_secrets_hub_repo_api_key: ""          # hub-repo's own API key
+stack_secrets_hub_search_api_key: ""        # hub-search's API key; hub-repo uses it to call hub-search
+stack_secrets_translation_api_key: ""       # hub-repo -> translation service
+stack_secrets_upload_api_key: ""            # hub-repo -> data upload service
+stack_secrets_virtuoso_dba_password: ""     # dba password of virtuoso (see the README before rotating)
+stack_secrets_shadow_virtuoso_dba_password: ""  # dba password of shadow-virtuoso
+stack_secrets_es_password: ""               # hub-search -> OpenSearch
