@@ -32,7 +32,8 @@
     __quadlet_stack_desired: >-
       {{ __quadlet_stack_desired | combine({
            item: __quadlet_stack_desired[item]
-                 | regex_replace('(?m)^(Volume|EnvironmentFile)=\./', '\\1=' ~ (quadlet_stack_src | regex_replace('/+$', '')) ~ '/')
+                 | regex_replace('(?m)^Volume=\./', 'Volume=' ~ (quadlet_stack_src | regex_replace('/+$', '')) ~ '/')
+                 | regex_replace('(?m)^EnvironmentFile=\./', 'EnvironmentFile=' ~ (quadlet_stack_src | regex_replace('/+$', '')) ~ '/')
          }) }}
   loop: "{{ __quadlet_stack_desired.keys() | select('match', '^[^/]+[.]container$') | sort }}"
 
