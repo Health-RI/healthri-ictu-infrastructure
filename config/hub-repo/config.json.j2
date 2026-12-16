@@ -27,7 +27,7 @@
   "HDEU_MQA_CONFIG": {
     "enabled": false,
     "url": "http://hdeu-mqa-core:8080",
-    "apiKey": "345e6212-a44c-45ae-8045-2350d345cce2",
+    "apiKey": {{ stack_secrets_mqa_api_key | to_json }},
     "timeoutMs": 5000
   },
   "PIVEAU_HUB_SEARCH_SERVICE": {
